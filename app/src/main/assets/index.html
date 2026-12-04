@@ -21,8 +21,6 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0E2E2C">
 <link rel="apple-touch-icon" href="icon-180.png">
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <style>
   :root{
     --night: #0E2E2C;
@@ -718,38 +716,9 @@
 </div>
 
 <script>
-  const firebaseConfig = {
-    apiKey: "AIzaSyDMbK1-8zrba_bDtFPl6w33uDBZCN5fARI",
-    authDomain: "billion-salawat.firebaseapp.com",
-    databaseURL: "https://billion-salawat-default-rtdb.firebaseio.com",
-    projectId: "billion-salawat",
-    storageBucket: "billion-salawat.firebasestorage.app",
-    messagingSenderId: "863812009619",
-    appId: "1:863812009619:web:6e83d2e575372438e6d766",
-    measurementId: "G-P7ZWT4RHP7"
-  };
-
-  // لو لم تُحمَّل مكتبة Firebase (شبكة ضعيفة، أو حجب داخل متصفح فيسبوك)
-  // يبقى التطبيق شغّالاً بوضع غير متصل بدل أن يتوقف السكربت كاملاً.
-  let database;
-  try {
-    if (typeof firebase === 'undefined') throw new Error('Firebase SDK not loaded');
-    firebase.initializeApp(firebaseConfig);
-    database = firebase.database();
-  } catch (err) {
-    const makeNoopRef = () => {
-      const r = {
-        on(){ return r; },
-        off(){ return r; },
-        once(){ return Promise.resolve({ val(){ return null; } }); },
-        set(){ return Promise.reject(new Error('offline')); },
-        update(){ return Promise.reject(new Error('offline')); },
-        transaction(){ return Promise.reject(new Error('offline')); }
-      };
-      return r;
-    };
-    database = { ref: makeNoopRef };
-  }
+  // البيانات على سيرفر دليل حماة (كانت على Firebase حتى 12/2026): السيرفر وحده يحدد الأسبوع
+  // (السبت إلى الجمعة بتوقيت دمشق) ويتحقق من صاحب الاسم ومن الحدود، ويحسب كل عملية مرة واحدة.
+  const TASBIH_API = 'https://dalil-hama.majid.cfd/rest/v1/rpc/';
 
   (function(){
     const tapBtn = document.getElementById('tapBtn');
@@ -799,7 +768,7 @@
     let current = 0, total = 0, personal = 0, personalSalawat = 0, cyclesThisSession = 0;
     let bubbleCount = 0;
     let activeDhikr = "اللهم صل على محمد وآله وسلم", activeTarget = Infinity, isInfinite = true, addToTotal = true;
-    let currentUser = "", isFirebaseReady = false;
+    let currentUser = "", isOnline = false;
     let bubbleEnabled = false;
     let bubbleType = '';
     let deviceId = "";
@@ -809,16 +778,9 @@
     const BUBBLE_STATE_KEY = 'tasbeeh_bubble_enabled';
     const BUBBLE_COUNT_KEY = 'tasbeeh_bubble_count';
     const SESSION_STATE_KEY = 'tasbeeh_session_state_v1';
-    let isSyncingQueue = false;
-    let currentWeeklyRef = null;
-    let totalRef = null;
-    let leadRef = null;
-    let allTimeTotalRef = null;
 
-    let previousScores = {};
-    let isFirstLeadLoad = true;
     // Previous display order keeps equal scores visually stable during
-    // the current session. Firebase stores totals, not "time reached", so
+    // the current session. The server stores totals, not "time reached", so
     // previously unseen ties use a deterministic Arabic name order.
     let lastRankOrder = [];
     let activeUsersTimers = {};
@@ -828,7 +790,15 @@
     const USER_KEY = 'tasbeeh_user_name';
     const TOTAL_GOAL = 1000000000;
     const WEEKLY_MANUAL_LIMIT = 99999;
-    let offlineQueue = [];
+    const OPS_KEY = 'tasbeeh_ops_v2';            // عمليات لم يؤكدها السيرفر بعد
+    const WEEK_MANUAL_KEY = 'tasbeeh_week_manual';
+    const OP_MAX = 20000;                         // أكبر عملية يقبلها السيرفر (op_max)
+    let ops = [];                                 // [{id, n, m: 1 للإضافة اليدوية, u: الاسم, s: أُرسلت مرة}]
+    const opWaiters = new Map();
+    let syncing = null, syncAgain = false, syncTimer = 0, syncAt = 0, failStreak = 0;
+    let serverWeek = null, lastBoard = null, lastBoardAt = 0, boardRenderTimer = 0;
+    let meAll = null;
+    let manualLimit = WEEKLY_MANUAL_LIMIT;
     let weeklyManualTotal = 0;
     let isManualAddPending = false;
 
@@ -1101,28 +1071,15 @@
       return 'week_' + getWeekNumber() + '_' + satStart.getUTCFullYear();
     }
 
-    // Manual/external additions always belong to the same week currently
-    // shown in the app. This avoids Saturday being written to the previous week.
-    function getManualAdditionWeekKey(){
-      return getCurrentWeekKey();
-    }
-
-    // Keep week-scoped Firebase listeners in sync when Saturday starts.
-    // Without this, an app left open across midnight keeps listening to
-    // the previous week's leaderboard until the page is reloaded.
     let activeWeekKey = '';
 
+    // السيرفر يحدد الأسبوع؛ هنا ننتبه فقط لبدء أسبوع جديد والصفحة مفتوحة فنطلب حالته فوراً
     function refreshWeekIfChanged(force = false){
       const newWeekKey = getCurrentWeekKey();
       if(!force && activeWeekKey === newWeekKey) return;
-
       activeWeekKey = newWeekKey;
-      previousScores = {};
-      lastRankOrder = [];
-      isFirstLeadLoad = true;
-
-      if(currentUser) loadWeeklyManualTotal();
-      if(isFirebaseReady) loadLeaderboardFromFirebase();
+      lastBoardAt = 0;
+      sync();
     }
 
     setInterval(() => refreshWeekIfChanged(false), 60000);
@@ -1285,10 +1242,7 @@
     function hasPendingWorkForCurrentUser(){
       if(!currentUser) return false;
 
-      const queuedForCurrentUser = offlineQueue.some(item =>
-        item && item.user === currentUser && Number(item.value) > 0
-      );
-      if(queuedForCurrentUser) return true;
+      if(ops.some(o => o && o.u === currentUser)) return true;
 
       if(window.AndroidBridge
           && typeof AndroidBridge.getPendingBubbleTapCount === 'function'
@@ -1302,44 +1256,385 @@
       return false;
     }
 
-    async function finalizeSetUserName(name){
-      if(!isFirebaseReady || !deviceId){
-        showToast('❌ يلزم الاتصال بالإنترنت لحفظ الاسم');
-        return;
-      }
+    // ───── الاتصال بسيرفر دليل حماة ─────
+    // كل ضغطة أو إضافة تُحفظ أولاً على الجهاز عمليةً بمعرّف فريد، ثم تُرسل على دفعات. السيرفر يحسب العملية
+    // مرة واحدة ولو وصلت مرتين، فلا عدّ مزدوج ولا ضياع عند انقطاع الشبكة، ويحدد الأسبوع وحده.
 
-      if(currentUser && name !== currentUser && hasPendingWorkForCurrentUser()){
-        showToast('⚠️ توجد عمليات معلّقة باسم ' + currentUser + '. انتظر مزامنتها قبل تغيير الاسم حتى لا يبقى الرصيد عالقاً.', 6500);
-        syncOfflineQueue();
-        return;
-      }
+    async function api(fn, body, keepalive){
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : 0;
       try {
-        // Do not claim success locally unless Firebase accepted the ownership write.
-        await database.ref('nameOwners/' + name + '/deviceId').set(deviceId);
-        await database.ref('nameOwners/' + name + '/lastActive').set(firebase.database.ServerValue.TIMESTAMP);
+        const res = await fetch(TASBIH_API + fn, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          keepalive: !!keepalive,
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if(!res.ok) throw new Error('http ' + res.status);
+        return await res.json();
+      } finally {
+        if(timer) clearTimeout(timer);
+      }
+    }
+
+    function saveOps(){
+      try {
+        if(ops.length) localStorage.setItem(OPS_KEY, JSON.stringify(ops));
+        else localStorage.removeItem(OPS_KEY);
+      } catch(e) {}
+    }
+
+    function loadOps(){
+      try {
+        const saved = JSON.parse(localStorage.getItem(OPS_KEY) || '[]');
+        ops = Array.isArray(saved) ? saved.filter(o => o && o.id && o.u && Number(o.n) > 0) : [];
       } catch(e) {
-        showToast('❌ لم يتم اعتماد الاسم على هذا الجهاز. استخدم الاسم من جهازه الأصلي أو اسماً مختلفاً', 5000);
-        return;
+        ops = [];
+      }
+      // ما بقي من طابور النسخة السابقة (Firebase) يُرسل إلى السيرفر مرة واحدة
+      try {
+        const old = JSON.parse(localStorage.getItem('offline_queue') || '[]');
+        if(Array.isArray(old)){
+          old.forEach(item => {
+            let n = Math.floor(Number(item && item.value));
+            if(!item || !item.user || !(n > 0)) return;
+            const isManual = item.type === 'manualAdd';
+            const base = String(item.id || createOfflineOperationId()).slice(0, 56);
+            for(let k = 0; n > 0; k++){
+              const part = isManual ? n : Math.min(n, OP_MAX);
+              ops.push({ id: k ? base + '_' + k : base, n: part, m: isManual ? 1 : 0, u: String(item.user) });
+              n -= part;
+            }
+          });
+        }
+      } catch(e) {}
+      try { localStorage.removeItem('offline_queue'); } catch(e) {}
+      saveOps();
+    }
+
+    // مجموع ما لم يؤكده السيرفر بعد (لاسم واحد، أو للجميع إن لم يُذكر)
+    function queued(user, manualOnly){
+      let sum = 0;
+      ops.forEach(o => {
+        if((user === undefined || o.u === user) && (!manualOnly || o.m)) sum += Number(o.n) || 0;
+      });
+      return sum;
+    }
+
+    function queueTaps(user, n){
+      while(n > 0){
+        const last = ops[ops.length - 1];
+        // العملية التي أُرسلت مرة (s) لا تتغير بعدها: قد يكون السيرفر حسبها بعددها الأول
+        if(last && !last.m && !last.s && last.u === user && last.n < OP_MAX){
+          const k = Math.min(n, OP_MAX - last.n);
+          last.n += k;
+          n -= k;
+        } else {
+          const k = Math.min(n, OP_MAX);
+          ops.push({ id: createOfflineOperationId(), n: k, m: 0, u: user });
+          n -= k;
+        }
+      }
+      saveOps();
+    }
+
+    function leaderboardOpen(){
+      return leaderboardContainer.style.display === 'block';
+    }
+
+    function planSync(delay){
+      const at = Date.now() + delay;
+      if(syncTimer && syncAt <= at) return;
+      clearTimeout(syncTimer);
+      syncAt = at;
+      syncTimer = setTimeout(() => { syncTimer = 0; syncAt = 0; sync(); }, delay);
+    }
+
+    function sync(){
+      if(syncing){ syncAgain = true; return syncing; }
+      syncing = (async () => {
+        let ok = true;
+        try {
+          for(let round = 0; round < 6; round++){
+            syncAgain = false;
+            const more = await syncOnce(false);
+            if(!more && !syncAgain) break;
+          }
+        } catch(e) {
+          ok = false;
+        }
+        syncing = null;
+        if(ok){
+          failStreak = 0;
+          if(ops.length) planSync(1500);
+        } else {
+          failStreak = Math.min(failStreak + 1, 5);
+          markOffline();
+        }
+        if(!document.hidden){
+          planSync(ok ? (leaderboardOpen() ? 12000 : 25000) : Math.min(60000, 3000 * Math.pow(2, failStreak - 1)));
+        }
+      })();
+      return syncing;
+    }
+
+    // طلب واحد: عمليات اسم واحد (الأقدم أولاً) + حالة العدّاد. يرجع true إن بقي ما يُرسل الآن.
+    async function syncOnce(keepalive){
+      const user = ops.length ? ops[0].u : currentUser;
+      const batch = ops.filter(o => o.u === user).slice(0, 300);
+      const wantBoard = !keepalive && leaderboardOpen() && Date.now() - lastBoardAt > 8000;
+      if(batch.length){
+        batch.forEach(o => { o.s = 1; });
+        saveOps();
+      }
+      const t0 = Date.now();
+      const r = await api('tasbih_sync', {
+        p_device: deviceId,
+        p_name: user || null,
+        p_ops: batch.map(o => ({ id: o.id, n: o.n, m: o.m ? 1 : 0 })),
+        p_board: wantBoard
+      }, keepalive);
+      if(!r || r.error || !r.week) throw new Error((r && r.error) || 'bad response');
+      if(typeof r.now === 'number') serverTimeOffsetMs = r.now - Math.round((t0 + Date.now()) / 2);
+      markOnline();
+
+      const notes = [];
+      const done = new Set(Array.isArray(r.done) ? r.done : []);
+      const bad = new Map((Array.isArray(r.bad) ? r.bad : []).filter(b => b && b.id).map(b => [b.id, b]));
+      if(done.size || bad.size){
+        ops = ops.filter(o => {
+          if(o.u !== user) return true;
+          if(done.has(o.id)){ settleOp(o, 'done', null, notes); return false; }
+          const b = bad.get(o.id);
+          if(b){ settleOp(o, b.why || 'invalid', b, notes); return false; }
+          return true;
+        });
+        saveOps();
       }
 
-      // Detach user-scoped listeners before switching identity so a late
-      // callback from the previous name cannot briefly overwrite the new UI.
-      if(currentWeeklyRef){ currentWeeklyRef.off(); currentWeeklyRef = null; }
-      if(allTimeTotalRef){ allTimeTotalRef.off(); allTimeTotalRef = null; }
+      let more = false;
+      const unclaimed = r.claim || (r.me && r.me.own === null && user === currentUser);
+      if(user && unclaimed){
+        // الاسم غير مسجل لهذا الجهاز على السيرفر (جديد أو حرّره المدير): يُسجَّل، ثم تُرسل عملياته
+        const c = await api('tasbih_claim', { p_device: deviceId, p_name: user });
+        if(c && c.ok) more = r.claim;
+        else if(c && c.error === 'taken') nameTakenElsewhere(user);
+        else if(r.claim) throw new Error((c && c.error) || 'claim');
+      } else if(user && r.me && r.me.own === false){
+        nameTakenElsewhere(user);
+      }
+      if(r.me && user && user === currentUser && r.me.own !== false){
+        weeklyManualTotal = Number(r.me.manual) || 0;
+        meAll = Number(r.me.all) || 0;
+      }
+      applyShared(r);
+      showNotes(notes);
+      if(ops.length && ops[0].u !== user) more = true;   // عمليات اسم سابق بقيت على الجهاز
+      if(ops.length > 0 && batch.length >= 300) more = true;
+      return more;
+    }
 
+    // نتيجة عملية: حُسبت، أو رُفضت نهائياً (لا تُعاد)
+    function settleOp(o, why, b, notes){
+      if(why !== 'done' && o.m){
+        // الإضافة اليدوية تُحسب في العدّاد الفردي عند حفظها؛ إن رُفضت تُطرح منه
+        personal = Math.max(0, personal - o.n);
+        personalSalawat = Math.max(0, personalSalawat - o.n);
+        savePersonal();
+      }
+      const waiter = opWaiters.get(o.id);
+      if(waiter){
+        opWaiters.delete(o.id);
+        waiter(why, b);
+      } else if(why !== 'done' && why !== 'owner'){
+        notes.push({ why, n: o.n, m: o.m });
+      }
+    }
+
+    function showNotes(notes){
+      if(!notes.length) return;
+      const taps = notes.filter(x => !x.m && x.why === 'limit').reduce((s, x) => s + x.n, 0);
+      if(notes.some(x => x.m && x.why === 'limit')){
+        showToast('⚠️ إضافة يدوية محفوظة على الجهاز تجاوزت حد أسبوعها فلم تُحسب', 5500);
+      } else if(taps > 0){
+        showToast('⚠️ لم تُحسب ' + taps.toLocaleString('en-US') + ' ضغطة لتجاوز الحد', 5500);
+      } else {
+        showToast('⚠️ تم استبعاد عمليات غير صالحة', 4500);
+      }
+    }
+
+    // الاسم مسجل على جهاز آخر: ما بقي على هذا الجهاز باسمه لا يُحسب
+    function nameTakenElsewhere(user){
+      const notes = [];
+      ops = ops.filter(o => {
+        if(o.u !== user) return true;
+        settleOp(o, 'owner', null, notes);
+        return false;
+      });
+      saveOps();
+      if(user !== currentUser) return;
+      currentUser = '';
+      meAll = null;
+      weeklyManualTotal = 0;
+      try { localStorage.removeItem(USER_KEY); } catch(e) {}
+      if(window.AndroidBridge && typeof AndroidBridge.setCurrentUserName === 'function'){
+        try { AndroidBridge.setCurrentUserName(''); } catch(e) {}
+      }
+      userNameDisplay.style.display = 'none';
+      allTimeTotalCard.style.display = 'none';
+      updateWeeklyLimitDisplay();
+      showToast('⚠️ الاسم «' + user + '» مسجّل على جهاز آخر، فلا تُحسب صلواتك باسمه هنا. اختر اسماً آخر', 7000);
+      maybeShowNameOverlay();
+    }
+
+    function applyShared(r){
+      total = (Number(r.total) || 0) + queued();
+      try { localStorage.setItem('offline_total', String(Number(r.total) || 0)); } catch(e) {}
+      renderTotal();
+
+      const limit = Number(r.limit) || 0;
+      if(limit > 0 && limit !== manualLimit){
+        manualLimit = limit;
+        const label = document.querySelector('.manual-label');
+        if(label) label.textContent = '➕ لإضافة عدد الصلوات الخارجية (حد أقصى ' + manualLimit.toLocaleString('en-US') + ' في الأسبوع)';
+      }
+
+      if(r.week && r.week.start){
+        if(serverWeek && serverWeek.start !== r.week.start){
+          // بدأ أسبوع جديد: قائمة الأوائل والحد اليدوي من الصفر
+          lastRankOrder = [];
+          lastBoard = null;
+          lastBoardAt = 0;
+          if(leaderboardOpen()) planSync(0);
+        }
+        serverWeek = r.week;
+        renderWeekInfo();
+      }
+      cacheWeekManual();
+      updateWeeklyLimitDisplay();
+      renderMine();
+
+      if(Array.isArray(r.active)){
+        r.active.forEach(name => { if(name && name !== currentUser) addActiveUser(String(name)); });
+      }
+      if(Array.isArray(r.board)){
+        lastBoard = r.board;
+        lastBoardAt = Date.now();
+        renderBoard();
+      }
+    }
+
+    function renderTotal(){
+      totalValue.textContent = total.toLocaleString('en-US');
+      renderGoal();
+    }
+
+    function renderMine(){
+      if(!currentUser || meAll === null){
+        allTimeTotalCard.style.display = 'none';
+        return;
+      }
+      allTimeTotalCard.style.display = 'flex';
+      allTimeTotalValue.textContent = (meAll + queued(currentUser)).toLocaleString('en-US');
+    }
+
+    function renderWeekInfo(){
+      let start, end, num, year;
+      if(serverWeek){
+        start = new Date(serverWeek.start + 'T00:00:00Z');
+        end = new Date(serverWeek.end + 'T00:00:00Z');
+        num = serverWeek.num;
+        year = serverWeek.year;
+      } else {
+        start = getWeekStartSaturday();
+        end = new Date(start);
+        end.setUTCDate(end.getUTCDate() + 6);
+        num = getWeekNumber();
+        year = start.getUTCFullYear();
+      }
+      weekInfo.textContent = '📅 الأسبوع ' + num + ' - ' + year +
+        ' (من ' + formatDateAr(start) + ' إلى ' + formatDateAr(end) + ')';
+    }
+
+    function setOnlineStatus(){
+      onlineIndicator.className = 'status-online';
+      onlineIndicator.textContent = '●';
+      connectionStatus.textContent = '● مباشر';
+      connectionStatus.style.borderColor = '#4CAF50';
+      connectionStatus.style.color = '#81C784';
+      connectionStatus.style.background = 'rgba(76,175,80,0.15)';
+    }
+
+    function setOfflineStatus(){
+      onlineIndicator.className = 'status-offline';
+      onlineIndicator.textContent = '○';
+      connectionStatus.textContent = '⚠️ غير متصل';
+      connectionStatus.style.borderColor = '#e57373';
+      connectionStatus.style.color = '#e57373';
+      connectionStatus.style.background = 'rgba(229,115,115,0.15)';
+    }
+
+    function markOnline(){
+      if(isOnline) return;
+      isOnline = true;
+      setOnlineStatus();
+      setTimeout(drainPendingBubbleTaps, 0);
+    }
+
+    function markOffline(){
+      isOnline = false;
+      setOfflineStatus();
+      if(leaderboardOpen() && !lastBoard){
+        leaderboardBody.innerHTML = '<div class="leaderboard-empty">تعذر جلب البيانات، تأكد من الاتصال بالإنترنت</div>';
+      }
+    }
+
+    // الحد اليدوي لهذا الأسبوع محفوظ على الجهاز ليظهر قبل أول اتصال
+    function cacheWeekManual(){
+      if(!currentUser || !serverWeek) return;
+      try {
+        localStorage.setItem(WEEK_MANUAL_KEY, JSON.stringify({ w: serverWeek.start, u: currentUser, n: weeklyManualTotal }));
+      } catch(e) {}
+    }
+
+    function loadWeekManualCache(){
+      weeklyManualTotal = 0;
+      try {
+        const c = JSON.parse(localStorage.getItem(WEEK_MANUAL_KEY) || 'null');
+        const w = getWeekStartSaturday().toISOString().slice(0, 10);
+        if(c && c.u === currentUser && c.w === w) weeklyManualTotal = Number(c.n) || 0;
+      } catch(e) {}
+      updateWeeklyLimitDisplay();
+    }
+
+    function updateWeeklyLimitDisplay(){
+      const used = weeklyManualTotal + (currentUser ? queued(currentUser, true) : 0);
+      const remaining = Math.max(0, manualLimit - used);
+      weeklyLimitInfo.textContent = 'المتبقي لهذا الأسبوع: ' + remaining.toLocaleString('en-US');
+    }
+
+    function finalizeSetUserName(name){
       currentUser = name;
       if(window.AndroidBridge && typeof AndroidBridge.setCurrentUserName === 'function'){
         try { AndroidBridge.setCurrentUserName(name); } catch(e) {}
       }
       weeklyManualTotal = 0;
+      meAll = null;
       allTimeTotalValue.textContent = '0';
       try { localStorage.setItem(USER_KEY, name); } catch(e) {}
+      userNameInput.value = name;
       showUserNameBadge(name);
       showToast('✅ تم حفظ الاسم: ' + name);
-      loadWeeklyManualTotal();
-      loadLeaderboardFromFirebase();
-      loadAllTimeTotal();
+      if(activeUsersTimers[name]){
+        clearTimeout(activeUsersTimers[name]);
+        delete activeUsersTimers[name];
+      }
+      updateWeeklyLimitDisplay();
+      renderMine();
+      if(lastBoard) renderBoard();
       renderActiveUI();
+      sync();
     }
 
     function setUserName(){
@@ -1349,14 +1644,9 @@
       if(currentUser && name !== currentUser && hasPendingWorkForCurrentUser()){
         userNameInput.value = currentUser;
         showToast('⚠️ توجد ضغطات أو إضافات معلقة للاسم الحالي. انتظر مزامنتها قبل تغيير الاسم', 6000);
+        sync();
         return;
       }
-
-      if(!isFirebaseReady || !deviceId){
-        showToast('❌ يلزم الاتصال بالإنترنت للتحقق من الاسم قبل الحفظ');
-        return;
-      }
-
       checkNameUsedBeforeAndSave(name);
     }
 
@@ -1380,14 +1670,10 @@
       if(!name){ showToast('❌ أدخل اسمك أولاً'); return; }
       if(name.length > 30){ showToast('❌ الاسم طويل جداً'); return; }
 
-      if(!isFirebaseReady || !deviceId){
-        showToast('❌ يلزم الاتصال بالإنترنت للتحقق من الاسم قبل الحفظ');
-        return;
-      }
-
       if(currentUser && name !== currentUser && hasPendingWorkForCurrentUser()){
         nameOverlayInput.value = currentUser;
         showToast('⚠️ توجد ضغطات أو إضافات معلقة للاسم الحالي. انتظر مزامنتها قبل تغيير الاسم', 6000);
+        sync();
         return;
       }
       hideNameOverlay();
@@ -1399,193 +1685,76 @@
     nameOverlaySkipBtn.addEventListener('click', hideNameOverlay);
     nameOverlayInput.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); saveNameFromOverlay(); } });
 
-    function checkNameUsedBeforeAndSave(name){
-      database.ref('nameOwners/' + name + '/deviceId').once('value', async (snap) => {
-        const savedDevice = snap.val();
-        const usedByAnotherDevice = savedDevice && savedDevice !== deviceId;
-
-        if(usedByAnotherDevice){
-          showToast('⚠️ هذا الاسم مرتبط بجهاز آخر. استخدم اسماً مختلفاً لتجنب دمج أرصدة شخصين', 5500);
-          return;
-        }
-
-        finalizeSetUserName(name);
-      }, () => {
-        showToast('❌ تعذّر التحقق من الاسم، تأكد من الاتصال وحاول مجدداً');
-      });
-    }
-
-    function loadWeeklyManualTotal(){
-      if(!currentUser) return;
-      const weekKey = getManualAdditionWeekKey();
-
-      if(currentWeeklyRef) {
-        currentWeeklyRef.off();
-      }
-
-      if(isFirebaseReady) {
-        currentWeeklyRef = database.ref('weeklyManualAdditions/' + weekKey + '/' + currentUser);
-        currentWeeklyRef.on('value', (snap) => {
-          weeklyManualTotal = snap.val() || 0;
-          setWeeklyManualTotalLocal(weeklyManualTotal, weekKey);
-          updateWeeklyLimitDisplay();
-        });
-      } else {
-        weeklyManualTotal = getWeeklyManualTotalFromLocal();
-        updateWeeklyLimitDisplay();
-      }
-    }
-
-    // يعرض إجمالي مشاركة الاسم المسجَّل منذ أول استخدام (وليس بحدود
-    // الأسبوع الحالي فقط كما بقائمة الأوائل)، مخزَّن بـ allTimeTotals/<name>
-    // بقاعدة البيانات المشتركة — نفس المسار المستخدم بلوحة تحكم الإدارة،
-    // بحيث يبقى محفوظاً حتى لو تغيّر الجهاز أو أُعيد تثبيت التطبيق، ويطابق
-    // ما تراه المديرة بلوحة التحكم بالضبط.
-    function loadAllTimeTotal(){
-      if(!currentUser || !isFirebaseReady){
-        allTimeTotalCard.style.display = 'none';
+    // تسجيل الاسم لهذا الجهاز على السيرفر: يُقبل إن كان جديداً أو مسجلاً للجهاز نفسه
+    async function checkNameUsedBeforeAndSave(name){
+      let r;
+      try {
+        r = await api('tasbih_claim', { p_device: deviceId, p_name: name });
+      } catch(e) {
+        showToast('❌ يلزم الاتصال بالإنترنت لحفظ الاسم، تأكد من الاتصال وحاول مجدداً', 4500);
         return;
       }
-      if(allTimeTotalRef) allTimeTotalRef.off();
-      allTimeTotalRef = database.ref('allTimeTotals/' + currentUser);
-      allTimeTotalCard.style.display = 'flex';
-      allTimeTotalRef.on('value', (snap) => {
-        allTimeTotalValue.textContent = (Number(snap.val()) || 0).toLocaleString('en-US');
-      });
-    }
-
-    // Write every counter affected by one action in ONE atomic Firebase update.
-    // Either all counters are updated, or none are. This prevents partial totals.
-    function atomicCountUpdate(user, amount, weekKey, isManual){
-      if(!isFirebaseReady || !user) return Promise.reject(new Error('offline'));
-      const inc = firebase.database.ServerValue.increment(amount);
-      const updates = {};
-      updates['totalCount'] = inc;
-      updates['leaderboard/' + weekKey + '/' + user] = inc;
-      updates['allTimeTotals/' + user] = inc;
-      if(isManual){
-        updates['weeklyManualAdditions/' + weekKey + '/' + user] = inc;
-        updates['allTimeManualTotals/' + user] = inc;
+      if(r && r.ok){
+        markOnline();
+        finalizeSetUserName(String(r.name || name));
+        return;
       }
-      return database.ref().update(updates);
+      const why = r && r.error;
+      if(why === 'taken') showToast('⚠️ هذا الاسم مرتبط بجهاز آخر. استخدم اسماً مختلفاً لتجنب دمج أرصدة شخصين', 5500);
+      else if(why === 'rate') showToast('⚠️ الطلبات كثيرة الآن، حاول بعد دقائق', 4500);
+      else showToast('❌ لم يُقبل الاسم، جرّب اسماً آخر', 4500);
     }
 
-    function updateWeeklyLimitDisplay(){
-      const remaining = Math.max(0, WEEKLY_MANUAL_LIMIT - weeklyManualTotal);
-      weeklyLimitInfo.textContent = 'المتبقي لهذا الأسبوع: ' + remaining.toLocaleString('en-US');
-    }
-
-    function getWeeklyManualTotalFromLocal(weekKey = getManualAdditionWeekKey()){
-      try {
-        const key = 'weekly_manual_' + weekKey + '_' + currentUser;
-        return parseInt(localStorage.getItem(key), 10) || 0;
-      } catch(e){ return 0; }
-    }
-
-    function setWeeklyManualTotalLocal(value, weekKey = getManualAdditionWeekKey()){
-      try {
-        const key = 'weekly_manual_' + weekKey + '_' + currentUser;
-        localStorage.setItem(key, String(value));
-      } catch(e) {}
-    }
-
-    function addManualCount(){
+    async function addManualCount(){
       if(isManualAddPending) return;
       isManualAddPending = true;
       manualAddBtn.disabled = true;
+      try {
+        if(!currentUser){ showToast('❌ سجّل اسمك أولاً'); return; }
+        const val = parseInt(manualInput.value, 10);
+        if(isNaN(val) || val <= 0){ showToast('❌ أدخل عدداً صحيحاً'); manualInput.value = ''; return; }
+        if(val > 99999){ showToast('❌ الحد الأقصى 99,999 في المرة'); manualInput.value = ''; return; }
 
-      const finishManualAdd = () => {
-        isManualAddPending = false;
-        manualAddBtn.disabled = false;
-      };
+        const used = weeklyManualTotal + queued(currentUser, true);
+        if(used + val > manualLimit){
+          showToast('❌ تجاوزت الحد الأسبوعي، المتبقي: ' + Math.max(0, manualLimit - used).toLocaleString('en-US'));
+          manualInput.value = '';
+          return;
+        }
 
-      if(!currentUser){ showToast('❌ سجّل اسمك أولاً'); finishManualAdd(); return; }
-      const val = parseInt(manualInput.value, 10);
-      if(isNaN(val) || val <= 0){ showToast('❌ أدخل عدداً صحيحاً'); manualInput.value = ''; finishManualAdd(); return; }
-      if(val > 99999){ showToast('❌ الحد الأقصى 99,999 في المرة'); manualInput.value = ''; finishManualAdd(); return; }
-
-      let currentTotal = weeklyManualTotal;
-      if(currentTotal + val > WEEKLY_MANUAL_LIMIT){
-        const remaining = Math.max(0, WEEKLY_MANUAL_LIMIT - currentTotal);
-        showToast('❌ تجاوزت الحد الأسبوعي، المتبقي: ' + remaining.toLocaleString('en-US'));
-        manualInput.value = '';
-        finishManualAdd();
-        return;
-      }
-
-      if(isFirebaseReady){
-        const weekKey = getManualAdditionWeekKey();
-        const manualRef = database.ref('weeklyManualAdditions/' + weekKey + '/' + currentUser);
-
-        // Re-read the authoritative weekly manual total immediately before the
-        // atomic write. This catches additions made on another device that the
-        // live listener/local cache may not have observed yet.
-        manualRef.once('value').then((snap) => {
-          const serverManualTotal = Number(snap.val()) || 0;
-          weeklyManualTotal = serverManualTotal;
-          setWeeklyManualTotalLocal(serverManualTotal, weekKey);
-          updateWeeklyLimitDisplay();
-
-          if(serverManualTotal + val > WEEKLY_MANUAL_LIMIT){
-            const remaining = Math.max(0, WEEKLY_MANUAL_LIMIT - serverManualTotal);
-            showToast('❌ تجاوزت الحد الأسبوعي، المتبقي: ' + remaining.toLocaleString('en-US'));
-            manualInput.value = '';
-            return false;
-          }
-
-          return atomicCountUpdate(currentUser, val, weekKey, true).then(() => {
-            personal += val;
-            personalSalawat += val;
-            savePersonal();
-            render();
-            showToast('✅ تمت إضافة ' + val.toLocaleString('en-US'));
-            manualInput.value = '';
-            return true;
-          });
-        }).catch((err) => {
-          const code = String((err && err.code) || '').toLowerCase();
-          if(code.includes('permission')){
-            showToast('❌ رفضت قاعدة البيانات الإضافة ولم يتغير الرصيد', 4500);
-          } else {
-            // A network failure can happen after Firebase has already accepted
-            // the atomic update. Do not tell the user to repeat the addition:
-            // refresh the authoritative counters when connectivity returns.
-            showToast('⚠️ تعذر تأكيد نتيجة الإضافة. لا تعِدها الآن؛ سيتم التحقق من الرصيد تلقائياً عند عودة الاتصال', 6500);
-            setTimeout(() => {
-              if(isFirebaseReady){
-                loadWeeklyManualTotal();
-                loadAllTimeTotal();
-                loadTotalFromFirebase();
-              }
-            }, 2500);
-          }
-        }).finally(finishManualAdd);
-      } else {
-        const newTotal = currentTotal + val;
-        setWeeklyManualTotalLocal(newTotal);
-        weeklyManualTotal = newTotal;
-        updateWeeklyLimitDisplay();
-        saveToOfflineQueue('manualAdd', val, currentUser, getManualAdditionWeekKey());
-        total += val;
+        // تُحفظ على الجهاز أولاً، فلا تضيع ولا تتكرر إن انقطعت الشبكة أثناء الإرسال
+        const op = { id: createOfflineOperationId(), n: val, m: 1, u: currentUser };
+        ops.push(op);
+        saveOps();
         personal += val;
         personalSalawat += val;
         savePersonal();
-        try { localStorage.setItem('offline_total', String(total)); } catch(e) {}
-        render();
-        showToast('📶 تم الحفظ محلياً (سيتم المزامنة تلقائياً)');
+        total += val;
         manualInput.value = '';
-        finishManualAdd();
-      }
-    }
-
-    function loadTotalFromFirebase(){
-      if(totalRef) totalRef.off();
-      totalRef = database.ref('totalCount');
-      totalRef.on('value', (snap) => {
-        total = Number(snap.val()) || 0;
-        try { localStorage.setItem('offline_total', String(total)); } catch(e) {}
         render();
-      });
+        renderMine();
+        updateWeeklyLimitDisplay();
+
+        const result = await new Promise((resolve) => {
+          const timer = setTimeout(() => { opWaiters.delete(op.id); resolve({ why: 'pending' }); }, 10000);
+          opWaiters.set(op.id, (why, b) => { clearTimeout(timer); resolve({ why, b }); });
+          sync();
+        });
+        if(result.why === 'done'){
+          showToast('✅ تمت إضافة ' + val.toLocaleString('en-US'));
+        } else if(result.why === 'pending'){
+          showToast('📶 حُفظت الإضافة على الجهاز، وتُرسل تلقائياً عند الاتصال', 4500);
+        } else if(result.why === 'limit'){
+          showToast('❌ تجاوزت الحد الأسبوعي، المتبقي: ' + Number((result.b && result.b.left) || 0).toLocaleString('en-US'), 5000);
+        } else if(result.why !== 'owner'){
+          showToast('❌ لم تُقبل الإضافة ولم يتغير الرصيد', 4500);
+        }
+        render();
+        updateWeeklyLimitDisplay();
+      } finally {
+        isManualAddPending = false;
+        manualAddBtn.disabled = false;
+      }
     }
 
     function createOfflineOperationId(){
@@ -1595,108 +1764,15 @@
       return 'op_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
     }
 
-    function ensureOfflineOperationIds(){
-      let changed = false;
-      offlineQueue.forEach(item => {
-        if(item && !item.id){
-          item.id = createOfflineOperationId();
-          changed = true;
-        }
-      });
-      if(changed){
-        try { localStorage.setItem('offline_queue', JSON.stringify(offlineQueue)); } catch(e) {}
-      }
-    }
-
-    async function syncOfflineQueue(){
-      if(offlineQueue.length === 0 || !isFirebaseReady || isSyncingQueue) return;
-      isSyncingQueue = true;
-      // Process only the items that existed when this sync started. New taps can
-      // arrive while the awaits below are running; they must remain in the live
-      // queue instead of being overwritten at the end of this batch.
-      ensureOfflineOperationIds();
-      const batch = offlineQueue.slice();
-      const remaining = [];
-      let syncedCount = 0;
-      let blockedManual = 0;
-      let rejectedCount = 0;
-
-      try {
-      for(const item of batch){
-        if(!item.weekKey || !item.user || !Number.isFinite(Number(item.value)) || Number(item.value) <= 0){
-          rejectedCount++;
-          continue;
-        }
-
-        try {
-          // An offline manual addition belongs to the week in which it was made.
-          // Re-read that exact week's server total before replaying it, so a stale
-          // local cache or another device cannot silently push it over 99,999.
-          if(item.type === 'manualAdd'){
-            const manualRef = database.ref('weeklyManualAdditions/' + item.weekKey + '/' + item.user);
-            const snap = await manualRef.once('value');
-            const serverManual = Number(snap.val()) || 0;
-            if(serverManual + Number(item.value) > WEEKLY_MANUAL_LIMIT){
-              remaining.push(item);
-              blockedManual++;
-              continue;
-            }
-          }
-
-          await atomicCountUpdate(item.user, Number(item.value), item.weekKey, item.type === 'manualAdd');
-          syncedCount++;
-        } catch(e) {
-          const code = String((e && e.code) || '').toLowerCase();
-          if(code.includes('permission')){
-            // Retrying a permanent rules rejection forever only traps the queue.
-            rejectedCount++;
-          } else {
-            remaining.push(item);
-          }
-        }
-      }
-
-      // Preserve anything appended while this batch was synchronizing by
-      // stable operation id, not by array position.
-      const batchIds = new Set(batch.map(item => item.id));
-      const appendedDuringSync = offlineQueue.filter(item => !batchIds.has(item.id));
-      offlineQueue = remaining.concat(appendedDuringSync);
-      try {
-        if(offlineQueue.length) localStorage.setItem('offline_queue', JSON.stringify(offlineQueue));
-        else localStorage.removeItem('offline_queue');
-      } catch(e) {}
-      if(syncedCount > 0) showToast('✅ تمت مزامنة ' + syncedCount + ' عملية معلقة');
-      if(blockedManual > 0) showToast('⚠️ توجد إضافة يدوية معلقة تتجاوز حد أسبوعها ولم تُرسل', 5500);
-      else if(offlineQueue.length > 0) showToast('⚠️ بقيت عمليات غير متزامنة محفوظة على الجهاز، ولن تضيع', 5000);
-      if(rejectedCount > 0) showToast('⚠️ تم استبعاد ' + rejectedCount + ' عملية غير صالحة أو مرفوضة نهائياً', 5000);
-      } finally {
-        isSyncingQueue = false;
-      }
-    }
-
-    function saveToOfflineQueue(type, value, user, weekKey = getCurrentWeekKey()){
-      const numericValue = Number(value);
-      if(!Number.isFinite(numericValue) || numericValue <= 0) return;
-      ensureOfflineOperationIds();
-      const last = offlineQueue[offlineQueue.length - 1];
-      if(type === 'tap' && last && last.type === 'tap' && last.user === user && last.weekKey === weekKey && Number(last.value) + numericValue <= 99999){
-        last.value = Number(last.value) + numericValue;
-      } else {
-        offlineQueue.push({id:createOfflineOperationId(), type, value:numericValue, user, weekKey});
-      }
-      try {
-        localStorage.setItem('offline_queue', JSON.stringify(offlineQueue));
-      } catch(e) {}
-    }
-
     function addActiveUser(userName){
       if(activeUsersTimers[userName]){
         clearTimeout(activeUsersTimers[userName]);
       }
+      // تأتي الأسماء النشطة مع كل استطلاع (كل 12–25 ثانية)، فتبقى الإشارة حتى الاستطلاع التالي
       activeUsersTimers[userName] = setTimeout(() => {
         delete activeUsersTimers[userName];
         renderActiveUI();
-      }, 6000);
+      }, 28000);
 
       renderActiveUI();
     }
@@ -1719,103 +1795,73 @@
     }
 
     function hitTotal(amount = 1){
-      const weekKey = getCurrentWeekKey();
-      if(isFirebaseReady && currentUser){
-        return atomicCountUpdate(currentUser, amount, weekKey, false).then(() => true).catch((err) => {
-          const code = String((err && err.code) || '').toLowerCase();
-          if(code.includes('permission')){
-            showToast('❌ رفضت قاعدة البيانات هذه الضغطة');
-            return false;
-          }
-          // The outcome of an online write can be ambiguous after a sudden
-          // network failure. Normal UI taps are not blindly replayed because
-          // Firebase may already have committed them.
-          showToast('⚠️ تعذر تأكيد ضغطة أثناء انقطاع مفاجئ بالشبكة؛ لن نكرر إرسالها تلقائياً لتجنب العد المزدوج', 5500);
-          setTimeout(() => {
-            if(isFirebaseReady){
-              loadTotalFromFirebase();
-              loadLeaderboardFromFirebase();
-              loadAllTimeTotal();
-            }
-          }, 2500);
-          return false;
-        });
-      }
-
-      if(!currentUser) return Promise.resolve(false);
-      saveToOfflineQueue('tap', amount, currentUser, weekKey);
-      total += amount;
-      try { localStorage.setItem('offline_total', String(total)); } catch(e) {}
-      render();
+      const n = Math.floor(Number(amount));
+      if(!currentUser || !(n > 0)) return Promise.resolve(false);
+      // محفوظة على الجهاز قبل أي إرسال: قبولها هنا يكفي لتأكيد الضغطة
+      queueTaps(currentUser, n);
+      total += n;
+      renderTotal();
+      renderMine();
+      if(leaderboardOpen() && lastBoard) renderBoardSoon();
+      planSync(2000);
       return Promise.resolve(true);
     }
 
-    function loadLeaderboardFromFirebase(){
-      const weekKey = getCurrentWeekKey();
-      activeWeekKey = weekKey;
-      if(leadRef) leadRef.off();
-      leadRef = database.ref('leaderboard/' + weekKey);
-      leadRef.on('value', (s) => {
-        const data = s.val() || {};
+    function renderBoardSoon(){
+      if(boardRenderTimer) return;
+      boardRenderTimer = setTimeout(() => { boardRenderTimer = 0; renderBoard(); }, 1000);
+    }
 
-        if (!isFirstLeadLoad) {
-          Object.keys(data).forEach(user => {
-            const oldVal = previousScores[user] || 0;
-            const newVal = Number(data[user]) || 0;
-            if (newVal > oldVal && user !== currentUser) {
-              addActiveUser(user);
-            }
-          });
-        } else {
-          isFirstLeadLoad = false;
-        }
-
-        previousScores = {};
-        Object.keys(data).forEach(u => {
-          previousScores[u] = Number(data[u]) || 0;
-        });
-
-        const prevPos = new Map(lastRankOrder.map((n, i) => [n, i]));
-        const sorted = Object.entries(data).sort((a, b) => {
-          const diff = (Number(b[1]) || 0) - (Number(a[1]) || 0);
-          if (diff !== 0) return diff;
-          const hasA = prevPos.has(a[0]);
-          const hasB = prevPos.has(b[0]);
-          if(hasA && hasB) return prevPos.get(a[0]) - prevPos.get(b[0]);
-          if(hasA !== hasB) return hasA ? -1 : 1;
-          return String(a[0]).localeCompare(String(b[0]), 'ar', { sensitivity:'base' });
-        });
-        lastRankOrder = sorted.map(([name]) => name);
-
-        const satStart = getWeekStartSaturday();
-        const friEnd = new Date(satStart);
-        friEnd.setUTCDate(friEnd.getUTCDate() + 6);
-        weekInfo.textContent = '📅 الأسبوع ' + getWeekNumber() + ' - ' + satStart.getUTCFullYear() +
-          ' (من ' + formatDateAr(satStart) + ' إلى ' + formatDateAr(friEnd) + ')';
-
-        if(sorted.length === 0){
-          leaderboardBody.innerHTML = '<div class="leaderboard-empty">لا يوجد مشاركون هذا الأسبوع بعد</div>';
-          return;
-        }
-        let html = '';
-        sorted.forEach(([name, count], idx) => {
-          const isUser = name === currentUser;
-          const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1);
-          html += '<div class="leaderboard-item" style="' + (isUser ? 'background:rgba(201,161,90,0.18);border-radius:6px;padding:4px 8px;margin:2px 0;' : 'padding:4px 8px;') + '">' +
-            '<span><span class="lb-rank">' + medal + '</span> <span class="lb-name">' + escapeHtml(name) + (isUser ? ' ⭐' : '') + '</span></span>' +
-            '<span class="lb-count">' + Number(count).toLocaleString('en-US') + '</span></div>';
-        });
-        leaderboardBody.innerHTML = html;
-      }, () => {
-        leaderboardBody.innerHTML = '<div class="leaderboard-empty">تعذر جلب البيانات، تأكد من الاتصال بالإنترنت</div>';
+    function renderBoard(){
+      if(!lastBoard) return;
+      const data = {};
+      lastBoard.forEach(entry => {
+        if(Array.isArray(entry) && entry[0]) data[String(entry[0])] = Number(entry[1]) || 0;
       });
+      // ضغطاتي التي لم يؤكدها السيرفر بعد تظهر فوراً
+      if(currentUser){
+        const mine = queued(currentUser);
+        if(mine > 0) data[currentUser] = (data[currentUser] || 0) + mine;
+      }
+
+      const prevPos = new Map(lastRankOrder.map((n, i) => [n, i]));
+      const sorted = Object.entries(data).sort((a, b) => {
+        const diff = (Number(b[1]) || 0) - (Number(a[1]) || 0);
+        if (diff !== 0) return diff;
+        const hasA = prevPos.has(a[0]);
+        const hasB = prevPos.has(b[0]);
+        if(hasA && hasB) return prevPos.get(a[0]) - prevPos.get(b[0]);
+        if(hasA !== hasB) return hasA ? -1 : 1;
+        return String(a[0]).localeCompare(String(b[0]), 'ar', { sensitivity:'base' });
+      });
+      lastRankOrder = sorted.map(([name]) => name);
+
+      renderWeekInfo();
+
+      if(sorted.length === 0){
+        leaderboardBody.innerHTML = '<div class="leaderboard-empty">لا يوجد مشاركون هذا الأسبوع بعد</div>';
+        return;
+      }
+      let html = '';
+      sorted.forEach(([name, count], idx) => {
+        const isUser = name === currentUser;
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1);
+        html += '<div class="leaderboard-item" style="' + (isUser ? 'background:rgba(201,161,90,0.18);border-radius:6px;padding:4px 8px;margin:2px 0;' : 'padding:4px 8px;') + '">' +
+          '<span><span class="lb-rank">' + medal + '</span> <span class="lb-name">' + escapeHtml(name) + (isUser ? ' ⭐' : '') + '</span></span>' +
+          '<span class="lb-count">' + Number(count).toLocaleString('en-US') + '</span></div>';
+      });
+      leaderboardBody.innerHTML = html;
     }
 
     function toggleLeaderboard(){
       const isVisible = leaderboardContainer.style.display === 'block';
       leaderboardContainer.style.display = isVisible ? 'none' : 'block';
       if(!isVisible) {
-        loadLeaderboardFromFirebase();
+        renderWeekInfo();
+        if(lastBoard) renderBoard();
+        else leaderboardBody.innerHTML = '<div class="leaderboard-empty">' + (isOnline ? 'جاري التحميل…' : 'تعذر جلب البيانات، تأكد من الاتصال بالإنترنت') + '</div>';
+        lastBoardAt = 0;
+        sync();
       }
     }
 
@@ -1876,7 +1922,7 @@
       if(addToTotal && !currentUser) return false;
 
       // For shared salawat, do not acknowledge the native pending tap until
-      // Firebase confirms the write or the tap is durably queued offline.
+      // it is durably queued on the device (it is then sent to the server).
       if(addToTotal){
         const accepted = await hitTotal(1);
         if(!accepted) return false;
@@ -1938,69 +1984,21 @@
       showToast('🔄 تم تصفير عدّاد الفقاعة فقط');
     });
 
-    try {
-      const savedQueue = localStorage.getItem('offline_queue');
-      if(savedQueue) {
-        const parsedQueue = JSON.parse(savedQueue);
-        offlineQueue = Array.isArray(parsedQueue) ? parsedQueue : [];
-        if(!Array.isArray(parsedQueue)) localStorage.removeItem('offline_queue');
-        else ensureOfflineOperationIds();
-      }
-    } catch(e) {
-      offlineQueue = [];
-      try { localStorage.removeItem('offline_queue'); } catch(ignore) {}
+    setTimeout(() => { if(!isOnline) setOfflineStatus(); }, 10000);
+
+    // في الخلفية لا استطلاع؛ وما لم يُرسل بعد يُرسل فوراً عند الخروج (ويبقى محفوظاً إن لم يصل)
+    function flushOnLeave(){
+      clearTimeout(syncTimer);
+      syncTimer = 0;
+      syncAt = 0;
+      if(!syncing && ops.some(o => !o.s)) syncOnce(true).catch(() => {});
     }
-
-    function setOfflineStatus(){
-      onlineIndicator.className = 'status-offline';
-      onlineIndicator.textContent = '○';
-      connectionStatus.textContent = '⚠️ غير متصل';
-      connectionStatus.style.borderColor = '#e57373';
-      connectionStatus.style.color = '#e57373';
-      connectionStatus.style.background = 'rgba(229,115,115,0.15)';
-    }
-    setTimeout(() => { if(!isFirebaseReady) setOfflineStatus(); }, 10000);
-
-    const connectedRef = database.ref('.info/connected');
-    connectedRef.on('value', (snap) => {
-      if (snap.val() === true) {
-        isFirebaseReady = true;
-        onlineIndicator.className = 'status-online';
-        onlineIndicator.textContent = '●';
-        connectionStatus.textContent = '● مباشر';
-        connectionStatus.style.borderColor = '#4CAF50';
-        connectionStatus.style.color = '#81C784';
-        connectionStatus.style.background = 'rgba(76,175,80,0.15)';
-        syncOfflineQueue();
-        drainPendingBubbleTaps();
-        loadTotalFromFirebase();
-        loadLeaderboardFromFirebase();
-        if(currentUser) {
-          loadWeeklyManualTotal();
-          loadAllTimeTotal();
-        }
-      } else {
-        isFirebaseReady = false;
-        setOfflineStatus();
-
-        try {
-          const saved = localStorage.getItem('offline_total');
-          if (saved) {
-            total = parseInt(saved, 10) || 0;
-            render();
-          }
-        } catch(e) {}
-
-        if(currentUser){
-          weeklyManualTotal = getWeeklyManualTotalFromLocal();
-          updateWeeklyLimitDisplay();
-        }
-      }
+    document.addEventListener('visibilitychange', () => {
+      if(document.hidden) flushOnLeave();
+      else sync();
     });
-
-    database.ref('.info/serverTimeOffset').on('value', (snap) => {
-      serverTimeOffsetMs = snap.val() || 0;
-    });
+    window.addEventListener('pagehide', flushOnLeave);
+    window.addEventListener('online', () => sync());
 
     tapBtn.addEventListener('click', tap);
     resetBtn.addEventListener('click', () => {
@@ -2052,19 +2050,13 @@
       try { AndroidBridge.setSharedMode(!!addToTotal); } catch(e) {}
     }
     loadBubbleState();
-    loadTotalFromFirebase();
-    if(currentUser) loadWeeklyManualTotal();
+    loadOps();
+    try { total = (parseInt(localStorage.getItem('offline_total'), 10) || 0) + queued(); } catch(e) {}
+    if(currentUser) loadWeekManualCache();
+    activeWeekKey = getCurrentWeekKey();
     render();
-    if(currentUser) loadAllTimeTotal();
     maybeShowNameOverlay();
-
-    try {
-      const saved = localStorage.getItem('offline_total');
-      if (saved) {
-        total = parseInt(saved, 10) || 0;
-        render();
-      }
-    } catch(e) {}
+    sync();
 
     // Volume-key/in-app taps use normal counting. Native overlay taps have
     // already incremented bubble_count in FloatingService, so replay them
