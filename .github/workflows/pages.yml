@@ -23,6 +23,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # The download files come from the latest GitHub Release, not from git (build.yml no longer
+      # commits them). If they cannot be fetched the job stops here and the live site stays as it was.
+      - name: Fetch the latest APK from the release
+        run: |
+          mkdir -p docs/download
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/latest" --jq '.assets[] | select(.name == "ibn-awf-Tasbih.zip") | .id')
+          test -n "$id"
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > docs/download/ibn-awf-Tasbih.zip
+          unzip -o docs/download/ibn-awf-Tasbih.zip ibn-awf-Tasbih.apk -d docs/download
+          ls -la docs/download
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

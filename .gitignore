@@ -5,3 +5,6 @@ local.properties
 *.keystore
 *.jks
 .idea/
+# Built downloads: Pages takes them from the GitHub Release (pages.yml), never commit them
+docs/download/*.apk
+docs/download/*.zip

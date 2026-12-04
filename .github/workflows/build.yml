@@ -1,5 +1,6 @@
 name: Build Android APK
 # Builds the APK and publishes it as ibn-awf-Tasbih.zip (old file names kept for previously shared links)
+# The GitHub Release "latest" is the only store of the built files; Pages copies the APK from it.
 
 on:
   push:
@@ -77,26 +78,6 @@ jobs:
           cp ibn-awf-Tasbih.zip TasbeehApp-release.zip
           cp ibn-awf-Tasbih.zip ibn-awf-Tasp.zip
 
-      - name: Publish ZIP to GitHub Pages source
-        if: github.event_name != 'pull_request'
-        run: |
-          mkdir -p docs/download
-          cp app/build/outputs/apk/release/ibn-awf-Tasbih.zip docs/download/ibn-awf-Tasbih.zip
-          cp app/build/outputs/apk/release/ibn-awf-Tasbih.apk docs/download/ibn-awf-Tasbih.apk
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/download/ibn-awf-Tasbih.zip docs/download/ibn-awf-Tasbih.apk
-          git commit -m "Publish latest Android ZIP to Pages" || true
-          git push
-
-      # A push made with GITHUB_TOKEN does not start other workflows, so pages.yml never
-      # saw the new download and the site kept serving the previous APK. Start it explicitly.
-      - name: Redeploy Pages with the new download
-        if: github.event_name != 'pull_request'
-        run: gh workflow run pages.yml --ref main
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
@@ -124,3 +105,12 @@ jobs:
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The download page takes the APK from this release when Pages deploys (pages.yml), so
+      # binaries are no longer committed to git (each build used to add ~9 MB to the history).
+      # Events made with GITHUB_TOKEN do not start other workflows: start the deploy explicitly.
+      - name: Redeploy Pages with the new download
+        if: github.event_name != 'pull_request'
+        run: gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
