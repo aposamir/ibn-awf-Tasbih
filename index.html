@@ -1381,7 +1381,7 @@
 
     // طلب واحد: عمليات اسم واحد (الأقدم أولاً) + حالة العدّاد. يرجع true إن بقي ما يُرسل الآن.
     async function syncOnce(keepalive){
-      const user = ops.length ? ops[0].u : currentUser;
+      let user = ops.length ? ops[0].u : currentUser;
       const batch = ops.filter(o => o.u === user).slice(0, 300);
       const wantBoard = !keepalive && leaderboardOpen() && Date.now() - lastBoardAt > 8000;
       if(batch.length){
@@ -1413,6 +1413,15 @@
         saveOps();
       }
 
+      // غيّر المشرف هذا الاسم أو ضمّه إلى اسم آخر: يكمل الجهاز على الجديد، وما بقي معلقاً باسمه القديم ينتقل إليه
+      if(user && r.renamed && r.me && r.me.name && r.me.name !== user){
+        const to = String(r.me.name);
+        ops.forEach(o => { if(o.u === user) o.u = to; });
+        saveOps();
+        if(user === currentUser) adoptRenamedName(user, to);
+        user = to;
+      }
+
       let more = false;
       const unclaimed = r.claim || (r.me && r.me.own === null && user === currentUser);
       if(user && unclaimed){
@@ -1433,6 +1442,25 @@
       if(ops.length && ops[0].u !== user) more = true;   // عمليات اسم سابق بقيت على الجهاز
       if(ops.length > 0 && batch.length >= 300) more = true;
       return more;
+    }
+
+    function adoptRenamedName(from, to){
+      currentUser = to;
+      if(window.AndroidBridge && typeof AndroidBridge.setCurrentUserName === 'function'){
+        try { AndroidBridge.setCurrentUserName(to); } catch(e) {}
+      }
+      try { localStorage.setItem(USER_KEY, to); } catch(e) {}
+      userNameInput.value = to;
+      showUserNameBadge(to);
+      showToast('ℹ️ عدّل المشرف اسمك في المسبحة إلى: ' + to, 6000);
+      // ضغطات الفقاعة المحفوظة باسمه القديم والتطبيق مغلق تُحسب له باسمه الجديد
+      try {
+        if(window.AndroidBridge && typeof AndroidBridge.takePendingBubbleTaps === 'function'
+           && String(AndroidBridge.getPendingBubbleUser() || '') === from){
+          const n = Number(AndroidBridge.takePendingBubbleTaps()) || 0;
+          if(n > 0) hitTotal(n);
+        }
+      } catch(e) {}
     }
 
     // نتيجة عملية: حُسبت، أو رُفضت نهائياً (لا تُعاد)
