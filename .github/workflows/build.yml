@@ -22,6 +22,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # to start the Pages deploy after publishing the new download
 
 # Only one release-producing Android build may run at a time. Rapid commits
 # previously let two jobs delete/recreate the same "latest" release concurrently.
@@ -60,6 +61,9 @@ jobs:
 
       - name: Build release APK
         run: gradle assembleRelease
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
       - name: Zip APK
         run: |
@@ -84,6 +88,14 @@ jobs:
           git add docs/download/ibn-awf-Tasbih.zip docs/download/ibn-awf-Tasbih.apk
           git commit -m "Publish latest Android ZIP to Pages" || true
           git push
+
+      # A push made with GITHUB_TOKEN does not start other workflows, so pages.yml never
+      # saw the new download and the site kept serving the previous APK. Start it explicitly.
+      - name: Redeploy Pages with the new download
+        if: github.event_name != 'pull_request'
+        run: gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

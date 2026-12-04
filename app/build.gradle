@@ -9,9 +9,11 @@ android {
     signingConfigs {
         release {
             storeFile file("release.keystore")
-            storePassword "android"
+            // Passwords come from the KEYSTORE_PASSWORD / KEY_PASSWORD secrets when they are set;
+            // until then the current password keeps working, so builds are unchanged.
+            storePassword System.getenv("KEYSTORE_PASSWORD") ?: "android"
             keyAlias "tasbeehapp"
-            keyPassword "android"
+            keyPassword System.getenv("KEY_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD") ?: "android"
         }
     }
 
