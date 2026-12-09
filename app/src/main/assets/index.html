@@ -797,6 +797,12 @@
     const opWaiters = new Map();
     let syncing = null, syncAgain = false, syncTimer = 0, syncAt = 0, failStreak = 0;
     let serverWeek = null, lastBoard = null, lastBoardAt = 0, boardRenderTimer = 0;
+    // آخر قائمة أوائل محفوظة على الجهاز تُعرض فور فتحها بدل «جاري التحميل…» ثم تُحدَّث من السيرفر (تُهمل إن مرّ عليها أكثر من 12 ساعة)
+    const BOARD_CACHE_KEY = 'tasbih_board_cache_v1';
+    try {
+      const bc = JSON.parse(localStorage.getItem(BOARD_CACHE_KEY) || 'null');
+      if(bc && Array.isArray(bc.b) && Date.now() - bc.t < 12 * 3600 * 1000) lastBoard = bc.b;
+    } catch(e) {}
     let meAll = null;
     let manualLimit = WEEKLY_MANUAL_LIMIT;
     let weeklyManualTotal = 0;
@@ -1549,6 +1555,7 @@
       if(Array.isArray(r.board)){
         lastBoard = r.board;
         lastBoardAt = Date.now();
+        try { localStorage.setItem(BOARD_CACHE_KEY, JSON.stringify({ t: Date.now(), b: r.board })); } catch(e) {}
         renderBoard();
       }
     }
