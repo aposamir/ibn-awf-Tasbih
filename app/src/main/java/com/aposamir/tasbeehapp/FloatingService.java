@@ -105,7 +105,7 @@ public class FloatingService extends Service {
                 : new Notification.Builder(this);
         return builder
                 .setSmallIcon(smallIcon)
-                .setContentTitle("مسبحة جامع عبد الرحمن بن عوف")
+                .setContentTitle(getApplicationInfo().loadLabel(getPackageManager()))
                 .setContentText("العداد العائم يعمل")
                 .setContentIntent(pendingIntent)
                 .setOngoing(true)

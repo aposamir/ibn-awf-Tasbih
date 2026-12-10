@@ -2,6 +2,15 @@ plugins {
     id 'com.android.application'
 }
 
+// نسخ التطبيق من الشيفرة نفسها: الافتراضية جامع ابن عوف (بلا خيار)، وبـ -PEDITION=<slug> مسجد إضافي بمعرّف تطبيق مستقل
+// (فتُثبَّت معاً على الجوال نفسه) وصفحته من app/src/<slug>/assets. تُولَّد الصفحات بـ tools/build_editions.py.
+// مسجد جديد = سطر هنا + سطر في EXTRA بالمولّد (انظر docs/NEW-MOSQUE.md).
+def EDITIONS = [
+    zubair: [label: "مسبحة جامع الزبير بن العوام"],
+]
+def edition = (findProperty('EDITION') ?: 'awf').toString()
+if (edition != 'awf' && !EDITIONS.containsKey(edition)) throw new GradleException("EDITION must be awf or one of " + EDITIONS.keySet() + ", got: " + edition)
+
 android {
     namespace 'com.aposamir.tasbeehapp'
     compileSdk 34
@@ -18,12 +27,19 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.aposamir.tasbeehapp"
+        applicationId edition == 'awf' ? "com.aposamir.tasbeehapp" : "com.aposamir.tasbeehapp." + edition
+        manifestPlaceholders = [appLabel: edition == 'awf' ? "مسبحة جامع عبد الرحمن بن عوف" : EDITIONS[edition].label]
         minSdk 21
         targetSdk 34
         // Each CI build gets a higher version number, so phones treat it as an update
         versionCode(Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1"))
         versionName("1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0"))
+    }
+
+    sourceSets {
+        main {
+            if (edition != 'awf') assets.srcDirs = ["src/${edition}/assets"]
+        }
     }
 
     lint {

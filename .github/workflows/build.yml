@@ -60,6 +60,20 @@ jobs:
         with:
           gradle-version: '8.4'
 
+      # نسخ المساجد الإضافية: تطبيق مستقل (applicationId آخر) لكل مسجد من الشيفرة نفسها. تُبنى أولاً وتُنقل إلى dist/
+      # خارج مجلد البناء، ثم يجري بناء ابن عوف كما كان دون أي تغيير في خطواته. مسجد جديد: أضف اسمه إلى القائمة.
+      - name: Build extra mosque editions
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          for ed in zubair; do
+            gradle assembleRelease -PEDITION=$ed
+            mv app/build/outputs/apk/release/TasbeehApp-release.apk "$GITHUB_WORKSPACE/dist/$ed-Tasbih.apk"
+            (cd "$GITHUB_WORKSPACE/dist" && zip -0 $ed-Tasbih.zip $ed-Tasbih.apk && unzip -t $ed-Tasbih.zip)
+          done
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
       - name: Build release APK
         run: gradle assembleRelease
         env:
@@ -85,6 +99,8 @@ jobs:
           path: |
             app/build/outputs/apk/release/ibn-awf-Tasbih.apk
             app/build/outputs/apk/release/ibn-awf-Tasbih.zip
+            dist/*.apk
+            dist/*.zip
 
       - name: Remove previous release so only the newest build remains
         if: github.event_name != 'pull_request'
@@ -102,6 +118,7 @@ jobs:
             app/build/outputs/apk/release/ibn-awf-Tasbih.zip
             app/build/outputs/apk/release/ibn-awf-Tasp.zip
             app/build/outputs/apk/release/TasbeehApp-release.zip
+            dist/*.zip
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

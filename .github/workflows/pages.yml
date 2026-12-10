@@ -33,6 +33,17 @@ jobs:
           gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > docs/download/ibn-awf-Tasbih.zip
           unzip -o docs/download/ibn-awf-Tasbih.zip ibn-awf-Tasbih.apk -d docs/download
           ls -la docs/download
+          # نسخ المساجد الإضافية: لا توقف نشر الصفحة إن لم تُبنَ بعد (أول إصدار بعد إضافتها). مسجد جديد: أضف slug إلى القائمة
+          for ed in zubair; do
+            mkdir -p docs/$ed/download
+            zid=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/latest" --jq ".assets[] | select(.name == \"$ed-Tasbih.zip\") | .id" || true)
+            if [ -n "$zid" ]; then
+              gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$zid" > docs/$ed/download/$ed-Tasbih.zip
+              unzip -o docs/$ed/download/$ed-Tasbih.zip $ed-Tasbih.apk -d docs/$ed/download
+            else
+              echo "::warning::$ed-Tasbih.zip is not in the latest release yet"
+            fi
+          done
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/configure-pages@v5
