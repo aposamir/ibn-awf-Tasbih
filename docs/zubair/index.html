@@ -383,7 +383,6 @@
     height:28px;
     background: var(--line);
   }
-  .mosque-line{ color:var(--gold-soft); font-size:0.95rem; margin-top:4px; opacity:.95; }
   .goal-wrap{ width:100%; }
   .goal-track{
     width:100%; height:5px; border-radius:999px;
@@ -590,7 +589,6 @@
 <div class="wrap">
   <header>
     <h1 id="appTitle">📿 المسبحة المليارية في الصلاة على خير البرية ﷺ 🕌</h1>
-    <div class="mosque-line" id="mosqueLine"></div>
   </header>
 
   <div class="dhikr-select" id="dhikrSelect">
@@ -755,7 +753,6 @@
     const beadsEl = document.getElementById('beads');
     const totalValue = document.getElementById('totalValue');
     // المسجد الذي يتنافس أهله: أسماؤهم وقائمة أوائلهم له وحده، أما العدّاد العام فواحد للجميع
-    document.getElementById('mosqueLine').textContent = MOSQ.name;
     document.getElementById('boardTitle').textContent = '🏆 الأوائل هذا الأسبوع — ' + MOSQ.name;
     const goalFill = document.getElementById('goalFill');
     const goalNote = document.getElementById('goalNote');
