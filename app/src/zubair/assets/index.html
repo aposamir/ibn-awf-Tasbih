@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>مسبحة جامع الزبير بن العوام</title>
+<meta name="description" content="مسبحة رقمية مشتركة لأذكار وصلاة على النبي ﷺ مع عدّاد جماعي وقائمة أوائل أسبوعية">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="مسبحة جامع الزبير بن العوام">
+<meta property="og:title" content="مسبحة جامع الزبير بن العوام">
+<meta property="og:description" content="مسبحة رقمية مشتركة لأذكار وصلاة على النبي ﷺ مع عدّاد جماعي وقائمة أوائل أسبوعية">
+<meta property="og:url" content="https://aposamir.github.io/ibn-awf-Tasbih/zubair/">
+<meta property="og:image" content="https://aposamir.github.io/ibn-awf-Tasbih/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ar_AR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://aposamir.github.io/ibn-awf-Tasbih/zubair/">
+<meta property="og:image:secure_url" content="https://aposamir.github.io/ibn-awf-Tasbih/og-image.png">
+<meta property="og:image:type" content="image/png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0E2E2C">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root{
+    --night: #0E2E2C;
+    --night-deep: #081C1B;
+    --gold: #C9A15A;
+    --gold-soft: #E4C888;
+    --sage: #6E9B8C;
+    --cream: #F3ECDD;
+    --line: rgba(201,161,90,0.22);
+    --bubble-size: 100px;
+  }
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  html,body{ height:100%; margin:0; }
+  body{
+    background: radial-gradient(1200px 800px at 50% -10%, #133A37 0%, var(--night) 45%, var(--night-deep) 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--cream);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:space-between;
+    overflow-x:hidden;
+    padding: 10px 10px 14px;
+    position:relative;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(30deg, var(--line) 1px, transparent 1px),
+      linear-gradient(150deg, var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 64px 110px;
+    opacity:0.35;
+    pointer-events:none;
+    z-index:0;
+  }
+  .wrap{ position:relative; z-index:1; width:100%; max-width:440px; display:flex; flex-direction:column; align-items:center; flex:1; }
+  header{
+    text-align:center;
+    margin-top:4px;
+    padding: 0 6px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    white-space:nowrap;
+  }
+  header h1{
+    font-family: serif;
+    font-weight:700;
+    font-size: 1.35rem;
+    line-height:1.2;
+    margin:0;
+    color: var(--gold-soft);
+    text-shadow: 0 0 18px rgba(228,200,136,0.25);
+    user-select:none;
+    -webkit-user-select:none;
+  }
+  .live-badge{
+    background:rgba(76,175,80,0.15);
+    border:1px solid #4CAF50;
+    border-radius:8px;
+    padding:4px 10px;
+    font-size:0.65rem;
+    color:#81C784;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .dhikr-select{
+    margin-top:8px;
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+  .dhikr-chip{
+    background: rgba(255,255,255,0.04);
+    border:1px solid var(--line);
+    color: var(--cream);
+    padding:5px 12px;
+    border-radius:999px;
+    font-size:0.7rem;
+    cursor:pointer;
+    transition: all .2s ease;
+    text-align:center;
+  }
+  .dhikr-chip.active{
+    background: var(--gold);
+    color: var(--night-deep);
+    border-color: var(--gold);
+    font-weight:700;
+  }
+  .dhikr-chip .badge-inf{
+    background: rgba(201,161,90,0.2);
+    border-radius:999px;
+    padding:1px 8px;
+    font-size:0.55rem;
+    color: var(--gold-soft);
+    margin-right:3px;
+  }
+  .dhikr-chip.active .badge-inf{
+    background: rgba(14,46,44,0.3);
+    color: var(--night-deep);
+  }
+  .name-input-area{
+    display:flex;
+    gap:6px;
+    margin-top:8px;
+    flex-wrap:nowrap;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+  }
+  .name-field-wrap{
+    position:relative;
+    flex:1 1 0;
+    min-width:70px;
+  }
+  .name-input-area input{
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(201,161,90,0.5);
+    border-radius:10px;
+    padding:6px 22px 6px 10px;
+    color:var(--cream);
+    font-size:0.85rem;
+    width:100%;
+    text-align:center;
+    -webkit-user-select:text;
+    user-select:text;
+  }
+  .name-field-icon{
+    position:absolute;
+    top:50%;
+    right:6px;
+    transform:translateY(-50%);
+    font-size:0.72rem;
+    opacity:0.85;
+    pointer-events:none;
+  }
+  .name-input-area input:focus{
+    outline:2px solid var(--gold);
+    border-color:transparent;
+  }
+  .name-input-area .btn{
+    padding:6px 10px;
+    font-size:0.72rem;
+    flex:0 0 auto;
+    white-space:nowrap;
+  }
+  .user-badge{
+    background:rgba(201,161,90,0.15);
+    border:1px solid var(--gold);
+    border-radius:10px;
+    padding:6px 10px;
+    font-size:0.8rem;
+    line-height:1.2;
+    color:var(--gold-soft);
+    flex:1 1 0;
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    text-align:center;
+    box-sizing:border-box;
+  }
+  #nameOverlayInput{
+    width:80%;
+    max-width:260px;
+    font-size:1rem;
+    padding:10px 16px;
+  }
+  .counter-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-top: 4px;
+    padding: 0 2px;
+  }
+  .counter-zone{
+    position:relative;
+    width: min(64vw, 230px);
+    height: min(64vw, 230px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink: 0;
+    margin: 0 auto;
+  }
+  .beads{ position:absolute; inset:0; pointer-events:none; }
+  .bead{
+    position:absolute;
+    width:10px; height:10px;
+    border-radius:50%;
+    background: rgba(201,161,90,0.18);
+    border:1px solid rgba(201,161,90,0.3);
+    transform: translate(-50%,-50%);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .bead.filled{
+    background: var(--gold);
+    box-shadow: 0 0 10px 2px rgba(201,161,90,0.55);
+    border-color: var(--gold);
+  }
+  .tap-btn{
+    position:relative;
+    z-index:2;
+    width: 62%;
+    height: 62%;
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #1C4A45, var(--night-deep) 70%);
+    border: 2px solid var(--gold);
+    box-shadow: 0 0 0 6px rgba(201,161,90,0.06), inset 0 0 30px rgba(0,0,0,0.4);
+    color: var(--cream);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    user-select:none;
+    transition: transform .08s ease;
+  }
+  .tap-btn:active{ transform: scale(0.94); }
+  .tap-count{
+    font-family: serif;
+    font-size: 2.5rem;
+    font-weight:700;
+    color: var(--gold-soft);
+    line-height:1;
+  }
+  .tap-target{
+    margin-top:2px;
+    font-size:0.7rem;
+    color: var(--sage);
+  }
+  .tap-hint{
+    margin-top:4px;
+    font-size:1.3rem;
+    color: var(--gold-soft);
+  }
+  .cycles{
+    margin-top:2px;
+    font-size:0.7rem;
+    color: var(--sage);
+    min-height:16px;
+    text-align:center;
+  }
+  .active-side-container {
+    width: 90px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 3;
+    margin-bottom: 6px;
+    min-height: 40px;
+  }
+  .active-side-container.right {
+    align-items: flex-end;
+    text-align: right;
+  }
+  .active-side-container.left {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .active-dhikr-pill {
+    background: rgba(14, 46, 44, 0.95);
+    border: 1px solid var(--gold);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+    padding: 4px 6px;
+    border-radius: 8px;
+    font-size: 0.62rem;
+    color: var(--gold-soft);
+    line-height: 1.2;
+    animation: fadeInSlide 0.3s ease-out;
+    backdrop-filter: blur(4px);
+    width: 100%;
+    word-break: break-word;
+  }
+  .active-dhikr-pill span {
+    color: var(--cream);
+    display: block;
+    font-size: 0.52rem;
+    opacity: 0.85;
+    margin-top: 1px;
+  }
+  @keyframes fadeInSlide {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .controls{
+    display:flex;
+    gap:8px;
+    margin-top:6px;
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+  .btn{
+    background: rgba(255,255,255,0.05);
+    border:1px solid var(--line);
+    color: var(--cream);
+    padding:8px 16px;
+    border-radius:12px;
+    font-size:0.8rem;
+    cursor:pointer;
+    transition: background .2s ease;
+  }
+  .btn:hover{ background: rgba(255,255,255,0.09); }
+  .btn.danger{ border-color: rgba(201,90,90,0.75); color:#e0a3a3; }
+  .btn.gold{ border-color: var(--gold); color: var(--gold-soft); }
+  .btn.success{ border-color: #4CAF50; color: #81C784; }
+  .btn.info{ border-color: #42A5F5; color: #64B5F6; }
+  .total-card{
+    width:100%;
+    max-width:440px;
+    margin-top:6px;
+    background: rgba(255,255,255,0.05);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:10px 16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.22);
+  }
+  .total-label{ font-size:0.75rem; color: var(--sage); }
+  .total-value{
+    font-family: serif;
+    font-size:1.5rem;
+    color: var(--gold-soft);
+    font-weight:700;
+  }
+  .total-reset{
+    background:none; border:none; color: rgba(243,236,221,0.4);
+    font-size:0.65rem; cursor:pointer; text-decoration:underline;
+  }
+  .personal-values-row{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .personal-sub{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .personal-sub .total-label{
+    font-size:0.62rem;
+    text-align:center;
+  }
+  .personal-sub .total-value{
+    font-size:1.1rem;
+  }
+  .personal-divider{
+    width:1px;
+    height:28px;
+    background: var(--line);
+  }
+  .goal-wrap{ width:100%; }
+  .goal-track{
+    width:100%; height:5px; border-radius:999px;
+    background: rgba(255,255,255,0.06);
+    overflow:hidden;
+    margin-top:6px;
+  }
+  .goal-fill{
+    height:100%; width:0%;
+    background: linear-gradient(90deg, var(--sage), var(--gold));
+    border-radius:999px;
+    transition: width .4s ease;
+  }
+  .goal-note{
+    margin-top:4px;
+    font-size:0.6rem;
+    color: rgba(243,236,221,0.45);
+    text-align:left;
+    direction:ltr;
+  }
+  .manual-input-area{
+    display:flex;
+    gap:6px;
+    margin-top:8px;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+  }
+  .manual-input-area input{
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(201,161,90,0.5);
+    border-radius:10px;
+    padding:6px 10px;
+    color:var(--cream);
+    font-size:0.85rem;
+    width:100px;
+    height:34px;
+    text-align:center;
+    direction:ltr;
+    -webkit-user-select:text;
+    user-select:text;
+  }
+  .manual-input-area input:focus{
+    outline:2px solid var(--gold);
+    border-color:transparent;
+  }
+  .manual-input-area input::placeholder{
+    color:rgba(243,236,221,0.3);
+  }
+  .manual-input-area .btn{
+    padding:6px 14px;
+    font-size:0.75rem;
+    height:34px;
+    box-sizing:border-box;
+    display:inline-flex;
+    align-items:center;
+  }
+  .manual-label{
+    font-size:0.6rem;
+    color:var(--sage);
+    width:100%;
+    text-align:center;
+    margin-bottom:2px;
+  }
+  .weekly-limit-info{
+    font-size:0.6rem;
+    color:var(--gold-soft);
+    text-align:center;
+    margin-top:2px;
+  }
+  .leaderboard-bar{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    margin-top:6px;
+    flex-wrap:wrap;
+  }
+  .leaderboard{
+    width:100%;
+    margin-top:14px;
+    max-height:180px;
+    overflow-y:auto;
+  }
+  .leaderboard h4{
+    font-family: serif;
+    color:var(--gold-soft);
+    margin:0 0 6px 0;
+    text-align:center;
+    font-size:0.9rem;
+  }
+  .leaderboard-item{
+    display:flex;
+    justify-content:space-between;
+    padding:4px 8px;
+    border-bottom:1px solid rgba(255,255,255,0.05);
+    font-size:0.75rem;
+  }
+  .leaderboard-item:last-child{ border-bottom:none; }
+  .lb-rank{ color:var(--gold); margin-left:4px; }
+  .lb-name{ color:var(--cream); }
+  .lb-count{ color:var(--gold-soft); font-weight:700; }
+  .leaderboard-empty{
+    text-align:center;
+    color:rgba(243,236,221,0.4);
+    font-size:0.7rem;
+    padding:6px 0;
+  }
+  .week-info{
+    font-size:0.6rem;
+    color:var(--sage);
+    text-align:center;
+    margin-top:2px;
+  }
+  .status-online{
+    color:#81C784;
+    font-size:0.55rem;
+    margin-right:4px;
+  }
+  .status-offline{
+    color:#e57373;
+    font-size:0.55rem;
+    margin-right:4px;
+  }
+  .highlight-gold{ color:var(--gold-soft); }
+  footer{ margin-top:14px; font-size:0.65rem; color:rgba(243,236,221,0.4); text-align:center; line-height:1.6; }
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--gold); color:var(--night-deep);
+    padding:7px 16px; border-radius:999px; font-size:0.8rem; font-weight:700;
+    opacity:0; transition:all .35s ease; z-index:5; pointer-events:none;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .confirm-overlay{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.55);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:10000;
+    padding:20px;
+  }
+  .confirm-overlay.show{ display:flex; }
+  .confirm-box{
+    background: linear-gradient(180deg, #133A37, var(--night-deep));
+    border:1px solid var(--gold);
+    border-radius:14px;
+    padding:18px;
+    max-width:340px;
+    width:100%;
+    text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,0.5);
+  }
+  .confirm-box p{
+    color: var(--cream);
+    font-size:0.85rem;
+    line-height:1.7;
+    margin:0 0 14px 0;
+    white-space:pre-line;
+  }
+  .confirm-actions{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+  }
+  .confirm-actions .btn{ flex:1; }
+  .name-overlay-poem{
+    font-family: serif;
+    color: var(--gold-soft);
+    font-size:0.95rem;
+    line-height:2;
+    text-shadow: 0 0 14px rgba(228,200,136,0.2);
+  }
+  .in-app-bubble{
+    position:fixed;
+    left: 16px; top: 90px;
+    width: var(--bubble-size);
+    height: var(--bubble-size);
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #1C4A45, var(--night-deep) 70%);
+    border:2px solid var(--gold);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.5), 0 0 0 4px rgba(201,161,90,0.08);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color: var(--gold-soft);
+    font-family: serif;
+    font-weight:700;
+    font-size:1.4rem;
+    z-index:9999;
+    cursor:pointer;
+    user-select:none;
+    touch-action:none;
+  }
+  @media (prefers-reduced-motion:reduce){ *{ transition:none !important; } }
+  ::-webkit-scrollbar{ width:3px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+  ::-webkit-scrollbar-thumb{ background:var(--gold); border-radius:9px; }
+  .tap-btn, .btn, .dhikr-chip, .total-reset{ touch-action: manipulation; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="appTitle">📿 مسبحة جامع الزبير بن العوام 🕌</h1>
+  </header>
+
+  <div class="dhikr-select" id="dhikrSelect">
+    <div class="dhikr-chip" data-dhikr="سبحان الله" data-target="33" data-add-total="false">سبحان الله <span class="badge-inf">33</span></div>
+    <div class="dhikr-chip" data-dhikr="الحمد لله" data-target="33" data-add-total="false">الحمد لله <span class="badge-inf">33</span></div>
+    <div class="dhikr-chip" data-dhikr="الله أكبر" data-target="33" data-add-total="false">الله أكبر <span class="badge-inf">33</span></div>
+    <div class="dhikr-chip" data-dhikr="لا إله إلا الله" data-target="100" data-add-total="false">لا إله إلا الله <span class="badge-inf">100</span></div>
+    <div class="dhikr-chip" data-dhikr="استغفر الله" data-target="100" data-add-total="false">استغفر الله <span class="badge-inf">100</span></div>
+    <div class="dhikr-chip active" data-dhikr="اللهم صل على محمد وآله وسلم" data-target="∞" data-add-total="true">اللهم صل على محمد وآله وسلم <span class="badge-inf">∞</span></div>
+  </div>
+
+  <div class="counter-wrapper">
+    <div class="active-side-container right" id="activeSideRight"></div>
+
+    <div class="counter-zone">
+      <div class="beads" id="beads"></div>
+      <div class="tap-btn" id="tapBtn">
+        <div class="tap-count" id="tapCount">0</div>
+        <div class="tap-target" id="tapTarget">من 33</div>
+      </div>
+    </div>
+
+    <div class="active-side-container left" id="activeSideLeft"></div>
+  </div>
+
+  <div class="tap-hint">👆 اضغط للعدّ</div>
+  <div class="cycles" id="cyclesLabel"></div>
+
+  <div class="controls">
+    <button class="btn danger" id="bubbleToggleBtn">📿 تفعيل الفقاعة</button>
+    <button class="btn danger" id="resetBtn">👆 تصفير</button>
+    <button class="btn danger" id="bubbleResetBtn">🔄 تصفير الفقاعة</button>
+  </div>
+
+  <div class="total-card">
+    <div class="personal-values-row">
+      <div class="personal-sub">
+        <div class="total-label">📱 كل الأذكار</div>
+        <div class="total-value" id="personalValue">0</div>
+      </div>
+      <div class="personal-divider"></div>
+      <div class="personal-sub">
+        <div class="total-label">📿 الصلاة على النبي ﷺ</div>
+        <div class="total-value" id="personalSalawatValue">0</div>
+      </div>
+    </div>
+    <button class="total-reset" id="personalResetBtn">تصفير</button>
+  </div>
+
+  <div class="total-card" id="allTimeTotalCard" style="display:none;">
+    <div class="total-label">🕋 إجمالي مشاركتك منذ التسجيل</div>
+    <div class="total-value" id="allTimeTotalValue">0</div>
+  </div>
+
+  <div class="total-card" style="flex-direction:column; align-items:stretch; gap:4px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px;">
+      <div class="total-label">📿 <span class="highlight-gold">العدد الكلي للصلاة على النبي ﷺ</span> <span id="onlineIndicator" class="status-offline">○</span></div>
+      <div class="total-value" id="totalValue">0</div>
+    </div>
+    <div class="goal-wrap">
+      <div class="goal-track"><div class="goal-fill" id="goalFill"></div></div>
+      <div class="goal-note" id="goalNote">الهدف: 1,000,000,000</div>
+    </div>
+
+    <div class="manual-input-area">
+      <div class="manual-label">➕ لإضافة عدد الصلوات الخارجية (حد أقصى 99,999 في الأسبوع)</div>
+      <input type="number" id="manualInput" min="1" max="99999" maxlength="5" inputmode="numeric" placeholder="0">
+      <button class="btn success" id="manualAddBtn">➕ إضافة</button>
+      <button class="btn danger" id="manualClearBtn">✖</button>
+    </div>
+    <div class="weekly-limit-info" id="weeklyLimitInfo">المتبقي لهذا الأسبوع: 99,999</div>
+
+    <div class="name-input-area">
+      <div class="name-field-wrap">
+        <input type="text" id="userNameInput" placeholder="أدخل اسمك" maxlength="30">
+        <span class="name-field-icon">✏️</span>
+      </div>
+      <button class="btn gold" id="setNameBtn">حفظ</button>
+      <span id="userNameDisplay" class="user-badge" style="display:none;"></span>
+    </div>
+
+    <div class="leaderboard-bar">
+      <button class="btn info" id="toggleLeaderboardBtn" style="font-size:0.75rem;padding:6px 14px;">🏆 الأوائل في هذا الأسبوع هم...</button>
+      <span class="live-badge" id="connectionStatus">● جاري الاتصال...</span>
+    </div>
+
+    <div id="leaderboardContainer" style="display:none; width:100%;">
+      <div class="leaderboard">
+        <h4>🏆 الأوائل هذا الأسبوع</h4>
+        <div class="week-info" id="weekInfo"></div>
+        <div id="leaderboardBody"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <p id="confirmMessage"></p>
+    <div class="confirm-actions">
+      <button class="btn gold" id="confirmOkBtn">موافق</button>
+      <button class="btn danger" id="confirmCancelBtn">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-overlay" id="nameOverlay">
+  <div class="confirm-box">
+    <p class="name-overlay-poem">أهلاً وسهلاً بكم، أكرمنا باسمك الكريم، فبه سنرتقي،<br>فنحو المليار صلاة على الحبيب «صلاة ربي وسلامه عليه» نمضي.</p>
+    <div class="name-input-area" style="margin-top:6px;">
+      <input type="text" id="nameOverlayInput" placeholder="✏️ اسمك الكريم" maxlength="30">
+    </div>
+    <div class="confirm-actions" style="margin-top:14px;">
+      <button class="btn gold" id="nameOverlaySaveBtn">✅ الحفظ والمتابعة</button>
+      <button class="btn" id="nameOverlaySkipBtn">لاحقًا</button>
+    </div>
+  </div>
+</div>
+
+<div id="inAppBubble" class="in-app-bubble" style="display:none;">
+  <span id="inAppBubbleCount">0</span>
+</div>
+
+<script>
+  // البيانات على سيرفر دليل حماة (كانت على Firebase حتى 12/2026): السيرفر وحده يحدد الأسبوع
+  // (السبت إلى الجمعة بتوقيت دمشق) ويتحقق من صاحب الاسم ومن الحدود، ويحسب كل عملية مرة واحدة.
+  const TASBIH_API = 'https://dalil-hama.majid.cfd/rest/v1/rpc/';
+  // المسجد الذي تتبعه هذه النسخة: أسماؤه وتنافسه الأسبوعي له وحده، والعدّاد العام واحد لكل المساجد (سيرفر الدليل).
+  // 'awf' جامع الزبير بن العوام (الأصل) و'zub' جامع الزبير بن العوام. نسخة الزبير تُولَّد من هذا الملف بـ tools/build_editions.py،
+  // فلا تعدّل الأسطر الثلاثة التالية إلا من هناك. KP بادئة مفاتيح localStorage: نسخ الصفحة تشترك في عنوان GitHub Pages فلا تختلط أسماؤها وأرصدتها.
+  const MOSQUE_ID = 'zub';
+  const MOSQUE_NAME = 'جامع الزبير بن العوام';
+  const KP = 'zub_';
+
+  (function(){
+    const tapBtn = document.getElementById('tapBtn');
+    const tapCount = document.getElementById('tapCount');
+    const tapTarget = document.getElementById('tapTarget');
+    const beadsEl = document.getElementById('beads');
+    const totalValue = document.getElementById('totalValue');
+    const goalFill = document.getElementById('goalFill');
+    const goalNote = document.getElementById('goalNote');
+    const personalValue = document.getElementById('personalValue');
+    const personalSalawatValue = document.getElementById('personalSalawatValue');
+    const allTimeTotalCard = document.getElementById('allTimeTotalCard');
+    const allTimeTotalValue = document.getElementById('allTimeTotalValue');
+    const personalResetBtn = document.getElementById('personalResetBtn');
+    const cyclesLabel = document.getElementById('cyclesLabel');
+    const resetBtn = document.getElementById('resetBtn');
+    const dhikrSelect = document.getElementById('dhikrSelect');
+    const toast = document.getElementById('toast');
+    const manualInput = document.getElementById('manualInput');
+    const manualAddBtn = document.getElementById('manualAddBtn');
+    const manualClearBtn = document.getElementById('manualClearBtn');
+    const userNameInput = document.getElementById('userNameInput');
+    const setNameBtn = document.getElementById('setNameBtn');
+    const userNameDisplay = document.getElementById('userNameDisplay');
+    const toggleLeaderboardBtn = document.getElementById('toggleLeaderboardBtn');
+    const leaderboardContainer = document.getElementById('leaderboardContainer');
+    const leaderboardBody = document.getElementById('leaderboardBody');
+    const weekInfo = document.getElementById('weekInfo');
+    const onlineIndicator = document.getElementById('onlineIndicator');
+    const connectionStatus = document.getElementById('connectionStatus');
+    const weeklyLimitInfo = document.getElementById('weeklyLimitInfo');
+    const activeSideRight = document.getElementById('activeSideRight');
+    const activeSideLeft = document.getElementById('activeSideLeft');
+    const bubbleToggleBtn = document.getElementById('bubbleToggleBtn');
+    const bubbleResetBtn = document.getElementById('bubbleResetBtn');
+    const inAppBubbleEl = document.getElementById('inAppBubble');
+    const inAppBubbleCountEl = document.getElementById('inAppBubbleCount');
+    const confirmOverlay = document.getElementById('confirmOverlay');
+    const confirmMessage = document.getElementById('confirmMessage');
+    const confirmOkBtn = document.getElementById('confirmOkBtn');
+    const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+    const nameOverlay = document.getElementById('nameOverlay');
+    const nameOverlayInput = document.getElementById('nameOverlayInput');
+    const nameOverlaySaveBtn = document.getElementById('nameOverlaySaveBtn');
+    const nameOverlaySkipBtn = document.getElementById('nameOverlaySkipBtn');
+
+    let current = 0, total = 0, personal = 0, personalSalawat = 0, cyclesThisSession = 0;
+    let bubbleCount = 0;
+    let activeDhikr = "اللهم صل على محمد وآله وسلم", activeTarget = Infinity, isInfinite = true, addToTotal = true;
+    let currentUser = "", isOnline = false;
+    let bubbleEnabled = false;
+    let bubbleType = '';
+    let deviceId = "";
+    let serverTimeOffsetMs = 0;
+    const NATIVE_BUBBLE_SCALE = 7 / 9;
+    const DEVICE_ID_KEY = 'tasbeeh_device_id';
+    const BUBBLE_STATE_KEY = KP + 'tasbeeh_bubble_enabled';
+    const BUBBLE_COUNT_KEY = KP + 'tasbeeh_bubble_count';
+    const SESSION_STATE_KEY = KP + 'tasbeeh_session_state_v1';
+
+    // Previous display order keeps equal scores visually stable during
+    // the current session. The server stores totals, not "time reached", so
+    // previously unseen ties use a deterministic Arabic name order.
+    let lastRankOrder = [];
+    let activeUsersTimers = {};
+
+    const PERSONAL_KEY = KP + 'tasbeeh_personal_count';
+    const PERSONAL_SALAWAT_KEY = KP + 'tasbeeh_personal_salawat_count';
+    const USER_KEY = KP + 'tasbeeh_user_name';
+    const TOTAL_GOAL = 1000000000;
+    const WEEKLY_MANUAL_LIMIT = 99999;
+    const OPS_KEY = KP + 'tasbeeh_ops_v2';            // عمليات لم يؤكدها السيرفر بعد
+    const WEEK_MANUAL_KEY = KP + 'tasbeeh_week_manual';
+    const OP_MAX = 20000;                         // أكبر عملية يقبلها السيرفر (op_max)
+    let ops = [];                                 // [{id, n, m: 1 للإضافة اليدوية, u: الاسم, s: أُرسلت مرة}]
+    const opWaiters = new Map();
+    let syncing = null, syncAgain = false, syncTimer = 0, syncAt = 0, failStreak = 0;
+    let serverWeek = null, lastBoard = null, lastBoardAt = 0, boardRenderTimer = 0;
+    // آخر قائمة أوائل محفوظة على الجهاز تُعرض فور فتحها بدل «جاري التحميل…» ثم تُحدَّث من السيرفر (تُهمل إن مرّ عليها أكثر من 12 ساعة)
+    const BOARD_CACHE_KEY = KP + 'tasbih_board_cache_v1';
+    try {
+      const bc = JSON.parse(localStorage.getItem(BOARD_CACHE_KEY) || 'null');
+      if(bc && Array.isArray(bc.b) && Date.now() - bc.t < 12 * 3600 * 1000) lastBoard = bc.b;
+    } catch(e) {}
+    let meAll = null;
+    let manualLimit = WEEKLY_MANUAL_LIMIT;
+    let weeklyManualTotal = 0;
+    let isManualAddPending = false;
+
+    // يهرّب أي نص يأتي من قاعدة بيانات مشتركة (اسم مستخدم آخر مثلاً) قبل
+    // إدراجه بـ innerHTML، لمنع XSS لو احتوى الاسم وسوم HTML.
+    function escapeHtml(value){
+      if(value === null || value === undefined) return '';
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Tapping a field selects its whole value, so typing replaces it directly;
+    // leaving without typing keeps the original value untouched.
+    ['manualInput', 'userNameInput', 'nameOverlayInput'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('focus', () => el.select());
+    });
+
+    function showToast(msg, durationMs){
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.remove('show'), durationMs || 2200);
+    }
+
+    let _confirmResolve = null;
+    function customConfirm(message){
+      return new Promise((resolve) => {
+        _confirmResolve = resolve;
+        confirmMessage.textContent = message;
+        confirmOverlay.classList.add('show');
+      });
+    }
+    confirmOkBtn.addEventListener('click', () => {
+      confirmOverlay.classList.remove('show');
+      if(_confirmResolve) _confirmResolve(true);
+      _confirmResolve = null;
+    });
+    confirmCancelBtn.addEventListener('click', () => {
+      confirmOverlay.classList.remove('show');
+      if(_confirmResolve) _confirmResolve(false);
+      _confirmResolve = null;
+    });
+
+    function getOrCreateDeviceId(){
+      try {
+        let id = localStorage.getItem(DEVICE_ID_KEY);
+        if(!id){
+          id = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+          localStorage.setItem(DEVICE_ID_KEY, id);
+        }
+        return id;
+      } catch(e){
+        return 'dev_' + Date.now().toString(36);
+      }
+    }
+
+    function updateBubbleButtons(){
+      bubbleToggleBtn.textContent = bubbleEnabled ? '🚫 اخفاء الفقاعة' : '📿 تفعيل الفقاعة';
+    }
+
+    function hideAllBubbleUI(){
+      hideInAppBubbleUI();
+      if(window.AndroidBridge && typeof AndroidBridge.hideBubble === 'function'){
+        try{ AndroidBridge.hideBubble(); }catch(e){}
+      }
+    }
+
+    function saveBubbleState(){
+      try { localStorage.setItem(BUBBLE_STATE_KEY, bubbleEnabled ? '1' : '0'); } catch(e){}
+    }
+
+    function saveBubbleCount(){
+      try { localStorage.setItem(BUBBLE_COUNT_KEY, String(bubbleCount)); } catch(e){}
+    }
+
+    function loadBubbleState(){
+      try {
+        bubbleCount = parseInt(localStorage.getItem(BUBBLE_COUNT_KEY), 10) || 0;
+        bubbleEnabled = localStorage.getItem(BUBBLE_STATE_KEY) === '1';
+      } catch(e){
+        bubbleCount = 0;
+        bubbleEnabled = false;
+      }
+
+      // Android's SharedPreferences is authoritative for the native bubble
+      // because it keeps counting while the WebView is closed. Reading it here
+      // only synchronizes the display; it does NOT call tap() or alter totals.
+      if(window.AndroidBridge && typeof AndroidBridge.getNativeBubbleCount === 'function'){
+        try {
+          const nativeCount = Number(AndroidBridge.getNativeBubbleCount());
+          if(Number.isFinite(nativeCount) && nativeCount >= 0){
+            bubbleCount = nativeCount;
+            saveBubbleCount();
+          }
+        } catch(e) {}
+      }
+
+      bubbleType = '';
+      // Do not call hideAllBubbleUI() here: on Android that would stop an
+      // already-running overlay service while the page is merely restoring.
+      hideInAppBubbleUI();
+      updateBubbleButtons();
+      if(bubbleEnabled){
+        reconcileBubbleMode();
+      }
+    }
+
+    function updateBubbleCountDisplay(){
+      inAppBubbleCountEl.textContent = bubbleCount;
+      const len = String(bubbleCount).length;
+      const size = len >= 6 ? '0.85rem' : len >= 5 ? '1.05rem' : '1.4rem';
+      inAppBubbleEl.style.fontSize = size;
+    }
+
+    function showInAppBubbleUI(){
+      updateBubbleCountDisplay();
+      inAppBubbleEl.style.display = 'flex';
+    }
+
+    function hideInAppBubbleUI(){
+      inAppBubbleEl.style.display = 'none';
+    }
+
+    let bubbleDragging = false, bubbleDragMoved = false, bubbleDragOffsetX = 0, bubbleDragOffsetY = 0;
+    let bubbleDragStartX = 0, bubbleDragStartY = 0;
+    const BUBBLE_DRAG_THRESHOLD = 8;
+    inAppBubbleEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      bubbleDragging = true;
+      bubbleDragMoved = false;
+      bubbleDragStartX = e.clientX;
+      bubbleDragStartY = e.clientY;
+      const rect = inAppBubbleEl.getBoundingClientRect();
+      bubbleDragOffsetX = e.clientX - rect.left;
+      bubbleDragOffsetY = e.clientY - rect.top;
+      try { inAppBubbleEl.setPointerCapture(e.pointerId); } catch(err){}
+    });
+    inAppBubbleEl.addEventListener('contextmenu', (e) => { e.preventDefault(); });
+    inAppBubbleEl.addEventListener('pointermove', (e) => {
+      if(!bubbleDragging) return;
+      const movedDist = Math.hypot(e.clientX - bubbleDragStartX, e.clientY - bubbleDragStartY);
+      if(movedDist > BUBBLE_DRAG_THRESHOLD){
+        bubbleDragMoved = true;
+      }
+      let x = e.clientX - bubbleDragOffsetX;
+      let y = e.clientY - bubbleDragOffsetY;
+      x = Math.max(0, Math.min(window.innerWidth - inAppBubbleEl.offsetWidth, x));
+      y = Math.max(0, Math.min(window.innerHeight - inAppBubbleEl.offsetHeight, y));
+      inAppBubbleEl.style.left = x + 'px';
+      inAppBubbleEl.style.top = y + 'px';
+    });
+    inAppBubbleEl.addEventListener('pointercancel', () => { bubbleDragging = false; });
+    inAppBubbleEl.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      bubbleDragging = false;
+      if(!bubbleDragMoved){
+        tap();
+      }
+    });
+
+    function reconcileBubbleMode(){
+      if(!bubbleEnabled){ hideAllBubbleUI(); bubbleType = ''; return; }
+
+      const hasPermFn = window.AndroidBridge && typeof AndroidBridge.hasOverlayPermission === 'function';
+      const hasPermission = hasPermFn ? !!AndroidBridge.hasOverlayPermission() : false;
+      const canUseNative = hasPermission && window.AndroidBridge && typeof AndroidBridge.showOverlayBubble === 'function';
+      const targetType = canUseNative ? 'native' : 'inapp';
+
+      // Do not stop the native service just to start it again: that stop/start
+      // race made Android kill the app (startForegroundService without startForeground).
+      if(targetType === 'native'){
+        hideInAppBubbleUI();
+        AndroidBridge.showOverlayBubble(NATIVE_BUBBLE_SCALE);
+      } else {
+        hideAllBubbleUI();
+        showInAppBubbleUI();
+      }
+      bubbleType = targetType;
+    }
+
+    function enableBubble(){
+      bubbleEnabled = true;
+      saveBubbleState();
+      bubbleType = '';
+      reconcileBubbleMode();
+      updateBubbleButtons();
+      render();
+
+      if(bubbleType === 'native'){
+        showToast('📿 تم تفعيل الفقاعة فوق جميع التطبيقات');
+      } else {
+        showToast('📿 تم تفعيل الفقاعة داخل التطبيق');
+        if(window.AndroidBridge && typeof AndroidBridge.requestOverlayPermission === 'function'){
+          const hasPermFn = typeof AndroidBridge.hasOverlayPermission === 'function';
+          const hasPermission = hasPermFn ? !!AndroidBridge.hasOverlayPermission() : false;
+          if(!hasPermission) AndroidBridge.requestOverlayPermission();
+        }
+      }
+    }
+
+    function disableBubble(){
+      bubbleEnabled = false;
+      saveBubbleState();
+      hideAllBubbleUI();
+      bubbleType = '';
+      updateBubbleButtons();
+      showToast('🚫 تم إخفاء الفقاعة');
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if(document.visibilityState === 'visible' && bubbleEnabled) reconcileBubbleMode();
+    });
+    window.addEventListener('focus', () => {
+      if(bubbleEnabled) reconcileBubbleMode();
+    });
+
+    const PROJECT_TIME_ZONE = 'Asia/Damascus';
+
+    function serverNow(){
+      return new Date(Date.now() + serverTimeOffsetMs);
+    }
+
+    function getDamascusDateParts(date = serverNow()){
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: PROJECT_TIME_ZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(date);
+      const out = {};
+      parts.forEach(part => {
+        if(part.type !== 'literal') out[part.type] = Number(part.value);
+      });
+      return { year: out.year, month: out.month, day: out.day };
+    }
+
+    // Calendar-only UTC dates are used internally so week arithmetic is immune
+    // to the phone's timezone and daylight-saving transitions.
+    function calendarDateUtc(year, month, day){
+      return new Date(Date.UTC(year, month - 1, day));
+    }
+
+    function getWeekStartSaturday(date = serverNow()){
+      const p = getDamascusDateParts(date);
+      const d = calendarDateUtc(p.year, p.month, p.day);
+      const diff = (d.getUTCDay() + 1) % 7;
+      d.setUTCDate(d.getUTCDate() - diff);
+      return d;
+    }
+
+    function getWeekNumber(date = serverNow()){
+      const satStart = getWeekStartSaturday(date);
+      const year = satStart.getUTCFullYear();
+      const jan1 = calendarDateUtc(year, 1, 1);
+      const diffToFirstSaturday = (6 - jan1.getUTCDay() + 7) % 7;
+      const firstSaturday = calendarDateUtc(year, 1, 1 + diffToFirstSaturday);
+      const diffDays = Math.round((satStart - firstSaturday) / 86400000);
+      let weekNum = Math.floor(diffDays / 7) + 1;
+      if(weekNum < 1) weekNum = 1;
+      return weekNum;
+    }
+
+    function getCurrentWeekKey(){
+      const satStart = getWeekStartSaturday();
+      return 'week_' + getWeekNumber() + '_' + satStart.getUTCFullYear();
+    }
+
+    let activeWeekKey = '';
+
+    // السيرفر يحدد الأسبوع؛ هنا ننتبه فقط لبدء أسبوع جديد والصفحة مفتوحة فنطلب حالته فوراً
+    function refreshWeekIfChanged(force = false){
+      const newWeekKey = getCurrentWeekKey();
+      if(!force && activeWeekKey === newWeekKey) return;
+      activeWeekKey = newWeekKey;
+      lastBoardAt = 0;
+      sync();
+    }
+
+    setInterval(() => refreshWeekIfChanged(false), 60000);
+    document.addEventListener('visibilitychange', () => {
+      if(document.visibilityState === 'visible') refreshWeekIfChanged(false);
+    });
+    window.addEventListener('focus', () => refreshWeekIfChanged(false));
+
+    function formatDateAr(d){
+      return new Intl.DateTimeFormat('ar-EG', {
+        timeZone: 'UTC',
+        day:'2-digit',
+        month:'2-digit',
+        year:'numeric'
+      }).format(d);
+    }
+
+    function buildBeads(n){
+      beadsEl.innerHTML = '';
+      if(n === 0 || isInfinite) n = 33;
+      const cx = 50, cy = 50, r = 46;
+      const count = Math.min(n, 100);
+      for(let i = 0; i < count; i++){
+        const angle = (i / count) * 2 * Math.PI - Math.PI / 2;
+        const x = cx + r * Math.cos(angle), y = cy + r * Math.sin(angle);
+        const b = document.createElement('div');
+        b.className = 'bead';
+        b.style.left = x + '%';
+        b.style.top = y + '%';
+        beadsEl.appendChild(b);
+      }
+    }
+
+    function updateBeads(){
+      const beads = beadsEl.children;
+      const limit = isInfinite ? beads.length : activeTarget;
+      for(let i = 0; i < beads.length; i++){
+        beads[i].classList.toggle('filled', i < current && i < limit);
+      }
+    }
+
+    function renderGoal(){
+      const pct = Math.min(100, (total / TOTAL_GOAL) * 100);
+      goalFill.style.width = pct.toFixed(6) + '%';
+      goalNote.textContent = total.toLocaleString('en-US') + ' / ' + TOTAL_GOAL.toLocaleString('en-US') + ' (' + pct.toFixed(6) + '%)';
+    }
+
+    function render(){
+      tapCount.textContent = current;
+      tapTarget.textContent = isInfinite ? '∞' : 'من ' + activeTarget;
+      totalValue.textContent = total.toLocaleString('en-US');
+      personalValue.textContent = personal.toLocaleString('en-US');
+      personalSalawatValue.textContent = personalSalawat.toLocaleString('en-US');
+      cyclesLabel.textContent = cyclesThisSession > 0 ? ('أكملت ' + cyclesThisSession + ' دورة') : '';
+      updateBeads();
+      renderGoal();
+      if(bubbleEnabled){ updateBubbleCountDisplay(); }
+      if(bubbleEnabled && window.AndroidBridge && typeof AndroidBridge.updateCount === 'function'){
+        try{ AndroidBridge.updateCount(bubbleCount); }catch(e){}
+      }
+    }
+
+    function saveSessionState(){
+      try {
+        localStorage.setItem(SESSION_STATE_KEY, JSON.stringify({
+          current,
+          cyclesThisSession,
+          activeDhikr,
+          activeTarget: isInfinite ? '∞' : activeTarget,
+          addToTotal
+        }));
+      } catch(e) {}
+    }
+
+    function loadSessionState(){
+      try {
+        const raw = localStorage.getItem(SESSION_STATE_KEY);
+        if(!raw) return false;
+        const state = JSON.parse(raw);
+        if(!state || typeof state.activeDhikr !== 'string') return false;
+
+        activeDhikr = state.activeDhikr;
+        addToTotal = state.addToTotal !== false;
+        isInfinite = state.activeTarget === '∞';
+        activeTarget = isInfinite ? Infinity : Math.max(1, parseInt(state.activeTarget, 10) || 33);
+        current = Math.max(0, parseInt(state.current, 10) || 0);
+        if(!isInfinite && current >= activeTarget) current = current % activeTarget;
+        cyclesThisSession = Math.max(0, parseInt(state.cyclesThisSession, 10) || 0);
+        buildBeads(isInfinite ? 33 : activeTarget);
+
+        [...dhikrSelect.children].forEach(chip => {
+          const sameDhikr = chip.dataset.dhikr === activeDhikr;
+          const sameTarget = String(chip.dataset.target) === (isInfinite ? '∞' : String(activeTarget));
+          chip.classList.toggle('active', sameDhikr && sameTarget);
+        });
+        return true;
+      } catch(e) {
+        return false;
+      }
+    }
+
+    function vibrate(pattern){
+      if(navigator.vibrate){
+        try{ navigator.vibrate(pattern); }catch(e){}
+      }
+    }
+
+    function loadPersonal(){
+      try {
+        personal = parseInt(localStorage.getItem(PERSONAL_KEY), 10) || 0;
+        personalSalawat = parseInt(localStorage.getItem(PERSONAL_SALAWAT_KEY), 10) || 0;
+      } catch(e){}
+      render();
+    }
+
+    function savePersonal(){
+      try {
+        localStorage.setItem(PERSONAL_KEY, String(personal));
+        localStorage.setItem(PERSONAL_SALAWAT_KEY, String(personalSalawat));
+      } catch(e){}
+    }
+
+    function incrementPersonal(){
+      personal++;
+      if(addToTotal) personalSalawat++;
+      savePersonal();
+      personalValue.textContent = personal.toLocaleString('en-US');
+      personalSalawatValue.textContent = personalSalawat.toLocaleString('en-US');
+    }
+
+    function showUserNameBadge(name){
+      userNameDisplay.textContent = '👤 ' + name;
+      userNameDisplay.style.display = 'inline-block';
+    }
+
+    function loadUserName(){
+      try {
+        const s = localStorage.getItem(USER_KEY);
+        if(s){
+          currentUser = s;
+          if(window.AndroidBridge && typeof AndroidBridge.setCurrentUserName === 'function'){
+            try { AndroidBridge.setCurrentUserName(s); } catch(e) {}
+          }
+          userNameInput.value = s;
+          showUserNameBadge(s);
+        }
+      } catch(e){}
+    }
+
+    function sanitizeKey(str) {
+      return str
+        .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
+        .replace(/[.#$[\]/]/g, '_')
+        // strip HTML-special characters too, as defense in depth on top
+        // of escapeHtml() at render time
+        .replace(/[<>"'`&]/g, '_')
+        .trim();
+    }
+
+    function hasPendingWorkForCurrentUser(){
+      if(!currentUser) return false;
+
+      if(ops.some(o => o && o.u === currentUser)) return true;
+
+      if(window.AndroidBridge
+          && typeof AndroidBridge.getPendingBubbleTapCount === 'function'
+          && typeof AndroidBridge.getPendingBubbleUser === 'function'){
+        try {
+          const pendingCount = Number(AndroidBridge.getPendingBubbleTapCount()) || 0;
+          const pendingUser = String(AndroidBridge.getPendingBubbleUser() || '');
+          if(pendingCount > 0 && pendingUser === currentUser) return true;
+        } catch(e) {}
+      }
+      return false;
+    }
+
+    // ───── الاتصال بسيرفر دليل حماة ─────
+    // كل ضغطة أو إضافة تُحفظ أولاً على الجهاز عمليةً بمعرّف فريد، ثم تُرسل على دفعات. السيرفر يحسب العملية
+    // مرة واحدة ولو وصلت مرتين، فلا عدّ مزدوج ولا ضياع عند انقطاع الشبكة، ويحدد الأسبوع وحده.
+
+    async function api(fn, body, keepalive){
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : 0;
+      try {
+        // نسخة ابن عوف لا ترسل p_mosque (افتراضه في السيرفر 'awf')، فتعمل كما كانت ولو سبقت هذه الصفحةُ تحديثَ السيرفر
+        if(MOSQUE_ID !== 'awf') body = Object.assign({ p_mosque: MOSQUE_ID }, body);
+        const res = await fetch(TASBIH_API + fn, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          keepalive: !!keepalive,
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if(!res.ok) throw new Error('http ' + res.status);
+        return await res.json();
+      } finally {
+        if(timer) clearTimeout(timer);
+      }
+    }
+
+    function saveOps(){
+      try {
+        if(ops.length) localStorage.setItem(OPS_KEY, JSON.stringify(ops));
+        else localStorage.removeItem(OPS_KEY);
+      } catch(e) {}
+    }
+
+    function loadOps(){
+      try {
+        const saved = JSON.parse(localStorage.getItem(OPS_KEY) || '[]');
+        ops = Array.isArray(saved) ? saved.filter(o => o && o.id && o.u && Number(o.n) > 0) : [];
+      } catch(e) {
+        ops = [];
+      }
+      // ما بقي من طابور النسخة السابقة (Firebase) يُرسل إلى السيرفر مرة واحدة
+      try {
+        const old = JSON.parse(localStorage.getItem(KP + 'offline_queue') || '[]');
+        if(Array.isArray(old)){
+          old.forEach(item => {
+            let n = Math.floor(Number(item && item.value));
+            if(!item || !item.user || !(n > 0)) return;
+            const isManual = item.type === 'manualAdd';
+            const base = String(item.id || createOfflineOperationId()).slice(0, 56);
+            for(let k = 0; n > 0; k++){
+              const part = isManual ? n : Math.min(n, OP_MAX);
+              ops.push({ id: k ? base + '_' + k : base, n: part, m: isManual ? 1 : 0, u: String(item.user) });
+              n -= part;
+            }
+          });
+        }
+      } catch(e) {}
+      try { localStorage.removeItem(KP + 'offline_queue'); } catch(e) {}
+      saveOps();
+    }
+
+    // مجموع ما لم يؤكده السيرفر بعد (لاسم واحد، أو للجميع إن لم يُذكر)
+    function queued(user, manualOnly){
+      let sum = 0;
+      ops.forEach(o => {
+        if((user === undefined || o.u === user) && (!manualOnly || o.m)) sum += Number(o.n) || 0;
+      });
+      return sum;
+    }
+
+    function queueTaps(user, n){
+      while(n > 0){
+        const last = ops[ops.length - 1];
+        // العملية التي أُرسلت مرة (s) لا تتغير بعدها: قد يكون السيرفر حسبها بعددها الأول
+        if(last && !last.m && !last.s && last.u === user && last.n < OP_MAX){
+          const k = Math.min(n, OP_MAX - last.n);
+          last.n += k;
+          n -= k;
+        } else {
+          const k = Math.min(n, OP_MAX);
+          ops.push({ id: createOfflineOperationId(), n: k, m: 0, u: user });
+          n -= k;
+        }
+      }
+      saveOps();
+    }
+
+    function leaderboardOpen(){
+      return leaderboardContainer.style.display === 'block';
+    }
+
+    function planSync(delay){
+      const at = Date.now() + delay;
+      if(syncTimer && syncAt <= at) return;
+      clearTimeout(syncTimer);
+      syncAt = at;
+      syncTimer = setTimeout(() => { syncTimer = 0; syncAt = 0; sync(); }, delay);
+    }
+
+    function sync(){
+      if(syncing){ syncAgain = true; return syncing; }
+      syncing = (async () => {
+        let ok = true;
+        try {
+          for(let round = 0; round < 6; round++){
+            syncAgain = false;
+            const more = await syncOnce(false);
+            if(!more && !syncAgain) break;
+          }
+        } catch(e) {
+          ok = false;
+        }
+        syncing = null;
+        if(ok){
+          failStreak = 0;
+          if(ops.length) planSync(1500);
+        } else {
+          failStreak = Math.min(failStreak + 1, 5);
+          markOffline();
+        }
+        if(!document.hidden){
+          planSync(ok ? (leaderboardOpen() ? 12000 : 25000) : Math.min(60000, 3000 * Math.pow(2, failStreak - 1)));
+        }
+      })();
+      return syncing;
+    }
+
+    // طلب واحد: عمليات اسم واحد (الأقدم أولاً) + حالة العدّاد. يرجع true إن بقي ما يُرسل الآن.
+    async function syncOnce(keepalive){
+      let user = ops.length ? ops[0].u : currentUser;
+      const batch = ops.filter(o => o.u === user).slice(0, 300);
+      const wantBoard = !keepalive && leaderboardOpen() && Date.now() - lastBoardAt > 8000;
+      if(batch.length){
+        batch.forEach(o => { o.s = 1; });
+        saveOps();
+      }
+      const t0 = Date.now();
+      const r = await api('tasbih_sync', {
+        p_device: deviceId,
+        p_name: user || null,
+        p_ops: batch.map(o => ({ id: o.id, n: o.n, m: o.m ? 1 : 0 })),
+        p_board: wantBoard
+      }, keepalive);
+      if(!r || r.error || !r.week) throw new Error((r && r.error) || 'bad response');
+      if(typeof r.now === 'number') serverTimeOffsetMs = r.now - Math.round((t0 + Date.now()) / 2);
+      markOnline();
+
+      const notes = [];
+      const done = new Set(Array.isArray(r.done) ? r.done : []);
+      const bad = new Map((Array.isArray(r.bad) ? r.bad : []).filter(b => b && b.id).map(b => [b.id, b]));
+      if(done.size || bad.size){
+        ops = ops.filter(o => {
+          if(o.u !== user) return true;
+          if(done.has(o.id)){ settleOp(o, 'done', null, notes); return false; }
+          const b = bad.get(o.id);
+          if(b){ settleOp(o, b.why || 'invalid', b, notes); return false; }
+          return true;
+        });
+        saveOps();
+      }
+
+      // غيّر المشرف هذا الاسم أو ضمّه إلى اسم آخر: يكمل الجهاز على الجديد، وما بقي معلقاً باسمه القديم ينتقل إليه
+      if(user && r.renamed && r.me && r.me.name && r.me.name !== user){
+        const to = String(r.me.name);
+        ops.forEach(o => { if(o.u === user) o.u = to; });
+        saveOps();
+        if(user === currentUser) adoptRenamedName(user, to);
+        user = to;
+      }
+
+      let more = false;
+      const unclaimed = r.claim || (r.me && r.me.own === null && user === currentUser);
+      if(user && unclaimed){
+        // الاسم غير مسجل لهذا الجهاز على السيرفر (جديد أو حرّره المدير): يُسجَّل، ثم تُرسل عملياته
+        const c = await api('tasbih_claim', { p_device: deviceId, p_name: user });
+        if(c && c.ok) more = r.claim;
+        else if(c && c.error === 'taken') nameTakenElsewhere(user);
+        else if(r.claim) throw new Error((c && c.error) || 'claim');
+      } else if(user && r.me && r.me.own === false){
+        nameTakenElsewhere(user);
+      }
+      if(r.me && user && user === currentUser && r.me.own !== false){
+        weeklyManualTotal = Number(r.me.manual) || 0;
+        meAll = Number(r.me.all) || 0;
+      }
+      applyShared(r);
+      showNotes(notes);
+      if(ops.length && ops[0].u !== user) more = true;   // عمليات اسم سابق بقيت على الجهاز
+      if(ops.length > 0 && batch.length >= 300) more = true;
+      return more;
+    }
+
+    function adoptRenamedName(from, to){
+      currentUser = to;
+      if(window.AndroidBridge && typeof AndroidBridge.setCurrentUserName === 'function'){
+        try { AndroidBridge.setCurrentUserName(to); } catch(e) {}
+      }
+      try { localStorage.setItem(USER_KEY, to); } catch(e) {}
+      userNameInput.value = to;
+      showUserNameBadge(to);
+      showToast('ℹ️ عدّل المشرف اسمك في المسبحة إلى: ' + to, 6000);
+      // ضغطات الفقاعة المحفوظة باسمه القديم والتطبيق مغلق تُحسب له باسمه الجديد
+      try {
+        if(window.AndroidBridge && typeof AndroidBridge.takePendingBubbleTaps === 'function'
+           && String(AndroidBridge.getPendingBubbleUser() || '') === from){
+          const n = Number(AndroidBridge.takePendingBubbleTaps()) || 0;
+          if(n > 0) hitTotal(n);
+        }
+      } catch(e) {}
+    }
+
+    // نتيجة عملية: حُسبت، أو رُفضت نهائياً (لا تُعاد)
+    function settleOp(o, why, b, notes){
+      if(why !== 'done' && o.m){
+        // الإضافة اليدوية تُحسب في العدّاد الفردي عند حفظها؛ إن رُفضت تُطرح منه
+        personal = Math.max(0, personal - o.n);
+        personalSalawat = Math.max(0, personalSalawat - o.n);
+        savePersonal();
+      }
+      const waiter = opWaiters.get(o.id);
+      if(waiter){
+        opWaiters.delete(o.id);
+        waiter(why, b);
+      } else if(why !== 'done' && why !== 'owner'){
+        notes.push({ why, n: o.n, m: o.m });
+      }
+    }
+
+    function showNotes(notes){
+      if(!notes.length) return;
+      const taps = notes.filter(x => !x.m && x.why === 'limit').reduce((s, x) => s + x.n, 0);
+      if(notes.some(x => x.m && x.why === 'limit')){
+        showToast('⚠️ إضافة يدوية محفوظة على الجهاز تجاوزت حد أسبوعها فلم تُحسب', 5500);
+      } else if(taps > 0){
+        showToast('⚠️ لم تُحسب ' + taps.toLocaleString('en-US') + ' ضغطة لتجاوز الحد', 5500);
+      } else {
+        showToast('⚠️ تم استبعاد عمليات غير صالحة', 4500);
+      }
+    }
+
+    // الاسم مسجل على جهاز آخر: ما بقي على هذا الجهاز باسمه لا يُحسب
+    function nameTakenElsewhere(user){
+      const notes = [];
+      ops = ops.filter(o => {
+        if(o.u !== user) return true;
+        settleOp(o, 'owner', null, notes);
+        return false;
+      });
+      saveOps();
+      if(user !== currentUser) return;
+      currentUser = '';
+      meAll = null;
+      weeklyManualTotal = 0;
+      try { localStorage.removeItem(USER_KEY); } catch(e) {}
+      if(window.AndroidBridge && typeof AndroidBridge.setCurrentUserName === 'function'){
+        try { AndroidBridge.setCurrentUserName(''); } catch(e) {}
+      }
+      userNameDisplay.style.display = 'none';
+      allTimeTotalCard.style.display = 'none';
+      updateWeeklyLimitDisplay();
+      showToast('⚠️ الاسم «' + user + '» مسجّل على جهاز آخر، فلا تُحسب صلواتك باسمه هنا. اختر اسماً آخر', 7000);
+      maybeShowNameOverlay();
+    }
+
+    function applyShared(r){
+      total = (Number(r.total) || 0) + queued();
+      try { localStorage.setItem(KP + 'offline_total', String(Number(r.total) || 0)); } catch(e) {}
+      renderTotal();
+
+      const limit = Number(r.limit) || 0;
+      if(limit > 0 && limit !== manualLimit){
+        manualLimit = limit;
+        const label = document.querySelector('.manual-label');
+        if(label) label.textContent = '➕ لإضافة عدد الصلوات الخارجية (حد أقصى ' + manualLimit.toLocaleString('en-US') + ' في الأسبوع)';
+      }
+
+      if(r.week && r.week.start){
+        if(serverWeek && serverWeek.start !== r.week.start){
+          // بدأ أسبوع جديد: قائمة الأوائل والحد اليدوي من الصفر
+          lastRankOrder = [];
+          lastBoard = null;
+          lastBoardAt = 0;
+          if(leaderboardOpen()) planSync(0);
+        }
+        serverWeek = r.week;
+        renderWeekInfo();
+      }
+      cacheWeekManual();
+      updateWeeklyLimitDisplay();
+      renderMine();
+
+      if(Array.isArray(r.active)){
+        r.active.forEach(name => { if(name && name !== currentUser) addActiveUser(String(name)); });
+      }
+      if(Array.isArray(r.board)){
+        lastBoard = r.board;
+        lastBoardAt = Date.now();
+        try { localStorage.setItem(BOARD_CACHE_KEY, JSON.stringify({ t: Date.now(), b: r.board })); } catch(e) {}
+        renderBoard();
+      }
+    }
+
+    function renderTotal(){
+      totalValue.textContent = total.toLocaleString('en-US');
+      renderGoal();
+    }
+
+    function renderMine(){
+      if(!currentUser || meAll === null){
+        allTimeTotalCard.style.display = 'none';
+        return;
+      }
+      allTimeTotalCard.style.display = 'flex';
+      allTimeTotalValue.textContent = (meAll + queued(currentUser)).toLocaleString('en-US');
+    }
+
+    function renderWeekInfo(){
+      let start, end, num, year;
+      if(serverWeek){
+        start = new Date(serverWeek.start + 'T00:00:00Z');
+        end = new Date(serverWeek.end + 'T00:00:00Z');
+        num = serverWeek.num;
+        year = serverWeek.year;
+      } else {
+        start = getWeekStartSaturday();
+        end = new Date(start);
+        end.setUTCDate(end.getUTCDate() + 6);
+        num = getWeekNumber();
+        year = start.getUTCFullYear();
+      }
+      weekInfo.textContent = '📅 الأسبوع ' + num + ' - ' + year +
+        ' (من ' + formatDateAr(start) + ' إلى ' + formatDateAr(end) + ')';
+    }
+
+    function setOnlineStatus(){
+      onlineIndicator.className = 'status-online';
+      onlineIndicator.textContent = '●';
+      connectionStatus.textContent = '● مباشر';
+      connectionStatus.style.borderColor = '#4CAF50';
+      connectionStatus.style.color = '#81C784';
+      connectionStatus.style.background = 'rgba(76,175,80,0.15)';
+    }
+
+    function setOfflineStatus(){
+      onlineIndicator.className = 'status-offline';
+      onlineIndicator.textContent = '○';
+      connectionStatus.textContent = '⚠️ غير متصل';
+      connectionStatus.style.borderColor = '#e57373';
+      connectionStatus.style.color = '#e57373';
+      connectionStatus.style.background = 'rgba(229,115,115,0.15)';
+    }
+
+    function markOnline(){
+      if(isOnline) return;
+      isOnline = true;
+      setOnlineStatus();
+      setTimeout(drainPendingBubbleTaps, 0);
+    }
+
+    function markOffline(){
+      isOnline = false;
+      setOfflineStatus();
+      if(leaderboardOpen() && !lastBoard){
+        leaderboardBody.innerHTML = '<div class="leaderboard-empty">تعذر جلب البيانات، تأكد من الاتصال بالإنترنت</div>';
+      }
+    }
+
+    // الحد اليدوي لهذا الأسبوع محفوظ على الجهاز ليظهر قبل أول اتصال
+    function cacheWeekManual(){
+      if(!currentUser || !serverWeek) return;
+      try {
+        localStorage.setItem(WEEK_MANUAL_KEY, JSON.stringify({ w: serverWeek.start, u: currentUser, n: weeklyManualTotal }));
+      } catch(e) {}
+    }
+
+    function loadWeekManualCache(){
+      weeklyManualTotal = 0;
+      try {
+        const c = JSON.parse(localStorage.getItem(WEEK_MANUAL_KEY) || 'null');
+        const w = getWeekStartSaturday().toISOString().slice(0, 10);
+        if(c && c.u === currentUser && c.w === w) weeklyManualTotal = Number(c.n) || 0;
+      } catch(e) {}
+      updateWeeklyLimitDisplay();
+    }
+
+    function updateWeeklyLimitDisplay(){
+      const used = weeklyManualTotal + (currentUser ? queued(currentUser, true) : 0);
+      const remaining = Math.max(0, manualLimit - used);
+      weeklyLimitInfo.textContent = 'المتبقي لهذا الأسبوع: ' + remaining.toLocaleString('en-US');
+    }
+
+    function finalizeSetUserName(name){
+      currentUser = name;
+      if(window.AndroidBridge && typeof AndroidBridge.setCurrentUserName === 'function'){
+        try { AndroidBridge.setCurrentUserName(name); } catch(e) {}
+      }
+      weeklyManualTotal = 0;
+      meAll = null;
+      allTimeTotalValue.textContent = '0';
+      try { localStorage.setItem(USER_KEY, name); } catch(e) {}
+      userNameInput.value = name;
+      showUserNameBadge(name);
+      showToast('✅ تم حفظ الاسم: ' + name);
+      if(activeUsersTimers[name]){
+        clearTimeout(activeUsersTimers[name]);
+        delete activeUsersTimers[name];
+      }
+      updateWeeklyLimitDisplay();
+      renderMine();
+      if(lastBoard) renderBoard();
+      renderActiveUI();
+      sync();
+    }
+
+    function setUserName(){
+      const name = sanitizeKey(userNameInput.value);
+      if(!name){ showToast('❌ أدخل اسمك أولاً'); return; }
+      if(name.length > 30){ showToast('❌ الاسم طويل جداً'); return; }
+      if(currentUser && name !== currentUser && hasPendingWorkForCurrentUser()){
+        userNameInput.value = currentUser;
+        showToast('⚠️ توجد ضغطات أو إضافات معلقة للاسم الحالي. انتظر مزامنتها قبل تغيير الاسم', 6000);
+        sync();
+        return;
+      }
+      checkNameUsedBeforeAndSave(name);
+    }
+
+    function showNameOverlay(){
+      nameOverlayInput.value = '';
+      nameOverlay.classList.add('show');
+    }
+
+    function hideNameOverlay(){
+      nameOverlay.classList.remove('show');
+    }
+
+    function maybeShowNameOverlay(){
+      if(addToTotal && !currentUser){
+        showNameOverlay();
+      }
+    }
+
+    function saveNameFromOverlay(){
+      const name = sanitizeKey(nameOverlayInput.value);
+      if(!name){ showToast('❌ أدخل اسمك أولاً'); return; }
+      if(name.length > 30){ showToast('❌ الاسم طويل جداً'); return; }
+
+      if(currentUser && name !== currentUser && hasPendingWorkForCurrentUser()){
+        nameOverlayInput.value = currentUser;
+        showToast('⚠️ توجد ضغطات أو إضافات معلقة للاسم الحالي. انتظر مزامنتها قبل تغيير الاسم', 6000);
+        sync();
+        return;
+      }
+      hideNameOverlay();
+      userNameInput.value = name;
+      checkNameUsedBeforeAndSave(name);
+    }
+
+    nameOverlaySaveBtn.addEventListener('click', saveNameFromOverlay);
+    nameOverlaySkipBtn.addEventListener('click', hideNameOverlay);
+    nameOverlayInput.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); saveNameFromOverlay(); } });
+
+    // تسجيل الاسم لهذا الجهاز على السيرفر: يُقبل إن كان جديداً أو مسجلاً للجهاز نفسه
+    async function checkNameUsedBeforeAndSave(name){
+      let r;
+      try {
+        r = await api('tasbih_claim', { p_device: deviceId, p_name: name });
+      } catch(e) {
+        showToast('❌ يلزم الاتصال بالإنترنت لحفظ الاسم، تأكد من الاتصال وحاول مجدداً', 4500);
+        return;
+      }
+      if(r && r.ok){
+        markOnline();
+        finalizeSetUserName(String(r.name || name));
+        return;
+      }
+      const why = r && r.error;
+      if(why === 'taken') showToast('⚠️ هذا الاسم مرتبط بجهاز آخر. استخدم اسماً مختلفاً لتجنب دمج أرصدة شخصين', 5500);
+      else if(why === 'rate') showToast('⚠️ الطلبات كثيرة الآن، حاول بعد دقائق', 4500);
+      else showToast('❌ لم يُقبل الاسم، جرّب اسماً آخر', 4500);
+    }
+
+    async function addManualCount(){
+      if(isManualAddPending) return;
+      isManualAddPending = true;
+      manualAddBtn.disabled = true;
+      try {
+        if(!currentUser){ showToast('❌ سجّل اسمك أولاً'); return; }
+        const val = parseInt(manualInput.value, 10);
+        if(isNaN(val) || val <= 0){ showToast('❌ أدخل عدداً صحيحاً'); manualInput.value = ''; return; }
+        if(val > 99999){ showToast('❌ الحد الأقصى 99,999 في المرة'); manualInput.value = ''; return; }
+
+        const used = weeklyManualTotal + queued(currentUser, true);
+        if(used + val > manualLimit){
+          showToast('❌ تجاوزت الحد الأسبوعي، المتبقي: ' + Math.max(0, manualLimit - used).toLocaleString('en-US'));
+          manualInput.value = '';
+          return;
+        }
+
+        // تُحفظ على الجهاز أولاً، فلا تضيع ولا تتكرر إن انقطعت الشبكة أثناء الإرسال
+        const op = { id: createOfflineOperationId(), n: val, m: 1, u: currentUser };
+        ops.push(op);
+        saveOps();
+        personal += val;
+        personalSalawat += val;
+        savePersonal();
+        total += val;
+        manualInput.value = '';
+        render();
+        renderMine();
+        updateWeeklyLimitDisplay();
+
+        const result = await new Promise((resolve) => {
+          const timer = setTimeout(() => { opWaiters.delete(op.id); resolve({ why: 'pending' }); }, 10000);
+          opWaiters.set(op.id, (why, b) => { clearTimeout(timer); resolve({ why, b }); });
+          sync();
+        });
+        if(result.why === 'done'){
+          showToast('✅ تمت إضافة ' + val.toLocaleString('en-US'));
+        } else if(result.why === 'pending'){
+          showToast('📶 حُفظت الإضافة على الجهاز، وتُرسل تلقائياً عند الاتصال', 4500);
+        } else if(result.why === 'limit'){
+          showToast('❌ تجاوزت الحد الأسبوعي، المتبقي: ' + Number((result.b && result.b.left) || 0).toLocaleString('en-US'), 5000);
+        } else if(result.why !== 'owner'){
+          showToast('❌ لم تُقبل الإضافة ولم يتغير الرصيد', 4500);
+        }
+        render();
+        updateWeeklyLimitDisplay();
+      } finally {
+        isManualAddPending = false;
+        manualAddBtn.disabled = false;
+      }
+    }
+
+    function createOfflineOperationId(){
+      try {
+        if(window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+      } catch(e) {}
+      return 'op_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
+    }
+
+    function addActiveUser(userName){
+      if(activeUsersTimers[userName]){
+        clearTimeout(activeUsersTimers[userName]);
+      }
+      // تأتي الأسماء النشطة مع كل استطلاع (كل 12–25 ثانية)، فتبقى الإشارة حتى الاستطلاع التالي
+      activeUsersTimers[userName] = setTimeout(() => {
+        delete activeUsersTimers[userName];
+        renderActiveUI();
+      }, 28000);
+
+      renderActiveUI();
+    }
+
+    function renderActiveUI(){
+      const users = Object.keys(activeUsersTimers);
+      activeSideRight.innerHTML = '';
+      activeSideLeft.innerHTML = '';
+
+      users.slice(0, 4).forEach((userName, idx) => {
+        const pill = document.createElement('div');
+        pill.className = 'active-dhikr-pill';
+        pill.innerHTML = `📿 ${escapeHtml(userName)} <span>يصلي على النبي الآن</span>`;
+        if(idx % 2 === 0){
+          activeSideRight.appendChild(pill);
+        } else {
+          activeSideLeft.appendChild(pill);
+        }
+      });
+    }
+
+    function hitTotal(amount = 1){
+      const n = Math.floor(Number(amount));
+      if(!currentUser || !(n > 0)) return Promise.resolve(false);
+      // محفوظة على الجهاز قبل أي إرسال: قبولها هنا يكفي لتأكيد الضغطة
+      queueTaps(currentUser, n);
+      total += n;
+      renderTotal();
+      renderMine();
+      if(leaderboardOpen() && lastBoard) renderBoardSoon();
+      planSync(2000);
+      return Promise.resolve(true);
+    }
+
+    function renderBoardSoon(){
+      if(boardRenderTimer) return;
+      boardRenderTimer = setTimeout(() => { boardRenderTimer = 0; renderBoard(); }, 1000);
+    }
+
+    function renderBoard(){
+      if(!lastBoard) return;
+      const data = {};
+      lastBoard.forEach(entry => {
+        if(Array.isArray(entry) && entry[0]) data[String(entry[0])] = Number(entry[1]) || 0;
+      });
+      // ضغطاتي التي لم يؤكدها السيرفر بعد تظهر فوراً
+      if(currentUser){
+        const mine = queued(currentUser);
+        if(mine > 0) data[currentUser] = (data[currentUser] || 0) + mine;
+      }
+
+      const prevPos = new Map(lastRankOrder.map((n, i) => [n, i]));
+      const sorted = Object.entries(data).sort((a, b) => {
+        const diff = (Number(b[1]) || 0) - (Number(a[1]) || 0);
+        if (diff !== 0) return diff;
+        const hasA = prevPos.has(a[0]);
+        const hasB = prevPos.has(b[0]);
+        if(hasA && hasB) return prevPos.get(a[0]) - prevPos.get(b[0]);
+        if(hasA !== hasB) return hasA ? -1 : 1;
+        return String(a[0]).localeCompare(String(b[0]), 'ar', { sensitivity:'base' });
+      });
+      lastRankOrder = sorted.map(([name]) => name);
+
+      renderWeekInfo();
+
+      if(sorted.length === 0){
+        leaderboardBody.innerHTML = '<div class="leaderboard-empty">لا يوجد مشاركون هذا الأسبوع بعد</div>';
+        return;
+      }
+      let html = '';
+      sorted.forEach(([name, count], idx) => {
+        const isUser = name === currentUser;
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1);
+        html += '<div class="leaderboard-item" style="' + (isUser ? 'background:rgba(201,161,90,0.18);border-radius:6px;padding:4px 8px;margin:2px 0;' : 'padding:4px 8px;') + '">' +
+          '<span><span class="lb-rank">' + medal + '</span> <span class="lb-name">' + escapeHtml(name) + (isUser ? ' ⭐' : '') + '</span></span>' +
+          '<span class="lb-count">' + Number(count).toLocaleString('en-US') + '</span></div>';
+      });
+      leaderboardBody.innerHTML = html;
+    }
+
+    function toggleLeaderboard(){
+      const isVisible = leaderboardContainer.style.display === 'block';
+      leaderboardContainer.style.display = isVisible ? 'none' : 'block';
+      if(!isVisible) {
+        renderWeekInfo();
+        if(lastBoard) renderBoard();
+        else leaderboardBody.innerHTML = '<div class="leaderboard-empty">' + (isOnline ? 'جاري التحميل…' : 'تعذر جلب البيانات، تأكد من الاتصال بالإنترنت') + '</div>';
+        lastBoardAt = 0;
+        sync();
+      }
+    }
+
+    function tap(nativeBubbleAlreadyCounted = false){
+      if(addToTotal && !currentUser){ showToast('❌ سجّل اسمك أولاً للمشاركة في عدّ الصلاة على النبي ﷺ المشترك'); return false; }
+      current++;
+
+      if(nativeBubbleAlreadyCounted && window.AndroidBridge && typeof AndroidBridge.getNativeBubbleCount === 'function'){
+        try {
+          const nativeCount = Number(AndroidBridge.getNativeBubbleCount());
+          if(Number.isFinite(nativeCount) && nativeCount >= 0) bubbleCount = nativeCount;
+        } catch(e) {}
+      } else {
+        bubbleCount++;
+      }
+      saveBubbleCount();
+      vibrate(12);
+
+      if(!isInfinite && current >= activeTarget){
+        cyclesThisSession++;
+        vibrate([40,30,40,30,80]);
+        showToast('✅ أتممت ' + activeTarget + ' – ' + activeDhikr);
+        current = 0;
+      }
+      render();
+      if(addToTotal){
+        hitTotal(1);
+      }
+      incrementPersonal();
+      saveSessionState();
+      return true;
+    }
+
+    let drainingPending = false;
+    async function drainPendingBubbleTaps(){
+      if(drainingPending || !currentUser) return;
+      if(!window.AndroidBridge || typeof AndroidBridge.takePendingBubbleTaps !== 'function') return;
+      try {
+        if(String(AndroidBridge.getPendingBubbleUser() || '') !== currentUser) return;
+        if((Number(AndroidBridge.getPendingBubbleTapCount()) || 0) <= 0) return;
+      } catch(e) { return; }
+      drainingPending = true;
+      let n = 0;
+      try {
+        n = Number(AndroidBridge.takePendingBubbleTaps()) || 0;
+        if(n > 0){
+          const ok = await hitTotal(n);
+          if(ok){ showToast('✅ أُضيفت ' + n + ' ضغطة من الفقاعة إلى العدّاد'); }
+          else { AndroidBridge.restorePendingBubbleTaps(n); }
+        }
+      } catch(e) {
+        if(n > 0){ try { AndroidBridge.restorePendingBubbleTaps(n); } catch(_) {} }
+      }
+      drainingPending = false;
+    }
+
+    async function nativeBubbleTapAsync(){
+      if(addToTotal && !currentUser) return false;
+
+      // For shared salawat, do not acknowledge the native pending tap until
+      // it is durably queued on the device (it is then sent to the server).
+      if(addToTotal){
+        const accepted = await hitTotal(1);
+        if(!accepted) return false;
+      }
+
+      current++;
+      if(window.AndroidBridge && typeof AndroidBridge.getNativeBubbleCount === 'function'){
+        try {
+          const nativeCount = Number(AndroidBridge.getNativeBubbleCount());
+          if(Number.isFinite(nativeCount) && nativeCount >= 0) bubbleCount = nativeCount;
+        } catch(e) {}
+      }
+      saveBubbleCount();
+      vibrate(12);
+
+      if(!isInfinite && current >= activeTarget){
+        cyclesThisSession++;
+        vibrate([40,30,40,30,80]);
+        showToast('✅ أتممت ' + activeTarget + ' – ' + activeDhikr);
+        current = 0;
+      }
+      render();
+      incrementPersonal();
+      saveSessionState();
+      return true;
+    }
+
+    function setDhikr(dhikr, target, addTotal){
+      activeDhikr = dhikr;
+      addToTotal = (addTotal === 'true');
+      if(window.AndroidBridge && typeof AndroidBridge.setSharedMode === 'function'){
+        try { AndroidBridge.setSharedMode(addToTotal); } catch(e) {}
+      }
+      isInfinite = (target === '∞');
+      if(isInfinite){
+        activeTarget = Infinity;
+        buildBeads(33);
+      } else {
+        activeTarget = parseInt(target, 10);
+        buildBeads(activeTarget);
+      }
+      current = 0;
+      cyclesThisSession = 0;
+      saveSessionState();
+      render();
+    }
+
+    bubbleToggleBtn.addEventListener('click', () => {
+      if(bubbleEnabled) disableBubble(); else enableBubble();
+    });
+
+    bubbleResetBtn.addEventListener('click', () => {
+      bubbleCount = 0;
+      saveBubbleCount();
+      if(window.AndroidBridge && typeof AndroidBridge.resetNativeBubbleCount === 'function'){
+        try { AndroidBridge.resetNativeBubbleCount(); } catch(e) {}
+      }
+      render();
+      showToast('🔄 تم تصفير عدّاد الفقاعة فقط');
+    });
+
+    setTimeout(() => { if(!isOnline) setOfflineStatus(); }, 10000);
+
+    // في الخلفية لا استطلاع؛ وما لم يُرسل بعد يُرسل فوراً عند الخروج (ويبقى محفوظاً إن لم يصل)
+    function flushOnLeave(){
+      clearTimeout(syncTimer);
+      syncTimer = 0;
+      syncAt = 0;
+      if(!syncing && ops.some(o => !o.s)) syncOnce(true).catch(() => {});
+    }
+    document.addEventListener('visibilitychange', () => {
+      if(document.hidden) flushOnLeave();
+      else sync();
+    });
+    window.addEventListener('pagehide', flushOnLeave);
+    window.addEventListener('online', () => sync());
+
+    tapBtn.addEventListener('click', tap);
+    resetBtn.addEventListener('click', () => {
+      current = 0;
+      cyclesThisSession = 0;
+      saveSessionState();
+      render();
+    });
+    personalResetBtn.addEventListener('click', async () => {
+      const ok = await customConfirm('هل تريد تصفير العدّاد الفردي؟');
+      if(!ok) return;
+      personal = 0;
+      personalSalawat = 0;
+      savePersonal();
+      render();
+    });
+
+    dhikrSelect.addEventListener('click', (e) => {
+      const chip = e.target.closest('.dhikr-chip');
+      if(!chip) return;
+      [...dhikrSelect.children].forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      setDhikr(chip.dataset.dhikr, chip.dataset.target, chip.dataset.addTotal || 'false');
+      maybeShowNameOverlay();
+    });
+
+    manualAddBtn.addEventListener('click', addManualCount);
+    manualClearBtn.addEventListener('click', () => { manualInput.value = ''; });
+    manualInput.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); addManualCount(); } });
+    manualInput.addEventListener('input', () => {
+      let v = manualInput.value.replace(/[^0-9]/g, '');
+      if(v.length > 5) v = v.slice(0, 5);
+      manualInput.value = v;
+    });
+
+    setNameBtn.addEventListener('click', setUserName);
+    userNameInput.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); setUserName(); } });
+    toggleLeaderboardBtn.addEventListener('click', toggleLeaderboard);
+
+    deviceId = getOrCreateDeviceId();
+    if(!loadSessionState()){
+      setDhikr('اللهم صل على محمد وآله وسلم', '∞', 'true');
+    } else {
+      render();
+    }
+    loadPersonal();
+    loadUserName();
+    if(window.AndroidBridge && typeof AndroidBridge.setSharedMode === 'function'){
+      try { AndroidBridge.setSharedMode(!!addToTotal); } catch(e) {}
+    }
+    loadBubbleState();
+    loadOps();
+    try { total = (parseInt(localStorage.getItem(KP + 'offline_total'), 10) || 0) + queued(); } catch(e) {}
+    if(currentUser) loadWeekManualCache();
+    activeWeekKey = getCurrentWeekKey();
+    render();
+    maybeShowNameOverlay();
+    sync();
+
+    // Volume-key/in-app taps use normal counting. Native overlay taps have
+    // already incremented bubble_count in FloatingService, so replay them
+    // without incrementing the bubble display a second time.
+    window.drainPendingBubbleTaps = drainPendingBubbleTaps;
+    document.addEventListener('visibilitychange', () => { if(!document.hidden) drainPendingBubbleTaps(); });
+    window.addEventListener('focus', drainPendingBubbleTaps);
+    setTimeout(drainPendingBubbleTaps, 800);
+    window.androidTap = () => tap(false);
+    window.androidBubbleTap = () => tap(true);
+    window.androidBubbleTapAsync = nativeBubbleTapAsync;
+    window.getCurrentParticipantName = () => currentUser || '';
+  })();
+</script>
+</body>
+  </html>

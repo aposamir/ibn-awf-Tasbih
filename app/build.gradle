@@ -2,6 +2,11 @@ plugins {
     id 'com.android.application'
 }
 
+// نسختان من التطبيق من الشيفرة نفسها: الافتراضية جامع ابن عوف (بلا خيار)، وبـ -PEDITION=zubair جامع الزبير بن العوام
+// بمعرّف تطبيق مستقل (فيُثبَّتان معاً على الجوال نفسه) وصفحته من app/src/zubair/assets. تُولَّد الصفحتان بـ tools/build_editions.py.
+def edition = (findProperty('EDITION') ?: 'awf').toString()
+if (!(edition in ['awf', 'zubair'])) throw new GradleException("EDITION must be awf or zubair, got: " + edition)
+
 android {
     namespace 'com.aposamir.tasbeehapp'
     compileSdk 34
@@ -18,12 +23,19 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.aposamir.tasbeehapp"
+        applicationId edition == 'zubair' ? "com.aposamir.tasbeehapp.zubair" : "com.aposamir.tasbeehapp"
+        manifestPlaceholders = [appLabel: edition == 'zubair' ? "مسبحة جامع الزبير بن العوام" : "مسبحة جامع عبد الرحمن بن عوف"]
         minSdk 21
         targetSdk 34
         // Each CI build gets a higher version number, so phones treat it as an update
         versionCode(Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1"))
         versionName("1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0"))
+    }
+
+    sourceSets {
+        main {
+            if (edition == 'zubair') assets.srcDirs = ['src/zubair/assets']
+        }
     }
 
     lint {

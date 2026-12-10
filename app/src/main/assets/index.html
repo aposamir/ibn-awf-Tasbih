@@ -719,6 +719,12 @@
   // البيانات على سيرفر دليل حماة (كانت على Firebase حتى 12/2026): السيرفر وحده يحدد الأسبوع
   // (السبت إلى الجمعة بتوقيت دمشق) ويتحقق من صاحب الاسم ومن الحدود، ويحسب كل عملية مرة واحدة.
   const TASBIH_API = 'https://dalil-hama.majid.cfd/rest/v1/rpc/';
+  // المسجد الذي تتبعه هذه النسخة: أسماؤه وتنافسه الأسبوعي له وحده، والعدّاد العام واحد لكل المساجد (سيرفر الدليل).
+  // 'awf' جامع عبد الرحمن بن عوف (الأصل) و'zub' جامع الزبير بن العوام. نسخة الزبير تُولَّد من هذا الملف بـ tools/build_editions.py،
+  // فلا تعدّل الأسطر الثلاثة التالية إلا من هناك. KP بادئة مفاتيح localStorage: نسخ الصفحة تشترك في عنوان GitHub Pages فلا تختلط أسماؤها وأرصدتها.
+  const MOSQUE_ID = 'awf';
+  const MOSQUE_NAME = 'جامع عبد الرحمن بن عوف';
+  const KP = '';
 
   (function(){
     const tapBtn = document.getElementById('tapBtn');
@@ -775,9 +781,9 @@
     let serverTimeOffsetMs = 0;
     const NATIVE_BUBBLE_SCALE = 7 / 9;
     const DEVICE_ID_KEY = 'tasbeeh_device_id';
-    const BUBBLE_STATE_KEY = 'tasbeeh_bubble_enabled';
-    const BUBBLE_COUNT_KEY = 'tasbeeh_bubble_count';
-    const SESSION_STATE_KEY = 'tasbeeh_session_state_v1';
+    const BUBBLE_STATE_KEY = KP + 'tasbeeh_bubble_enabled';
+    const BUBBLE_COUNT_KEY = KP + 'tasbeeh_bubble_count';
+    const SESSION_STATE_KEY = KP + 'tasbeeh_session_state_v1';
 
     // Previous display order keeps equal scores visually stable during
     // the current session. The server stores totals, not "time reached", so
@@ -785,20 +791,20 @@
     let lastRankOrder = [];
     let activeUsersTimers = {};
 
-    const PERSONAL_KEY = 'tasbeeh_personal_count';
-    const PERSONAL_SALAWAT_KEY = 'tasbeeh_personal_salawat_count';
-    const USER_KEY = 'tasbeeh_user_name';
+    const PERSONAL_KEY = KP + 'tasbeeh_personal_count';
+    const PERSONAL_SALAWAT_KEY = KP + 'tasbeeh_personal_salawat_count';
+    const USER_KEY = KP + 'tasbeeh_user_name';
     const TOTAL_GOAL = 1000000000;
     const WEEKLY_MANUAL_LIMIT = 99999;
-    const OPS_KEY = 'tasbeeh_ops_v2';            // عمليات لم يؤكدها السيرفر بعد
-    const WEEK_MANUAL_KEY = 'tasbeeh_week_manual';
+    const OPS_KEY = KP + 'tasbeeh_ops_v2';            // عمليات لم يؤكدها السيرفر بعد
+    const WEEK_MANUAL_KEY = KP + 'tasbeeh_week_manual';
     const OP_MAX = 20000;                         // أكبر عملية يقبلها السيرفر (op_max)
     let ops = [];                                 // [{id, n, m: 1 للإضافة اليدوية, u: الاسم, s: أُرسلت مرة}]
     const opWaiters = new Map();
     let syncing = null, syncAgain = false, syncTimer = 0, syncAt = 0, failStreak = 0;
     let serverWeek = null, lastBoard = null, lastBoardAt = 0, boardRenderTimer = 0;
     // آخر قائمة أوائل محفوظة على الجهاز تُعرض فور فتحها بدل «جاري التحميل…» ثم تُحدَّث من السيرفر (تُهمل إن مرّ عليها أكثر من 12 ساعة)
-    const BOARD_CACHE_KEY = 'tasbih_board_cache_v1';
+    const BOARD_CACHE_KEY = KP + 'tasbih_board_cache_v1';
     try {
       const bc = JSON.parse(localStorage.getItem(BOARD_CACHE_KEY) || 'null');
       if(bc && Array.isArray(bc.b) && Date.now() - bc.t < 12 * 3600 * 1000) lastBoard = bc.b;
@@ -1270,6 +1276,8 @@
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : 0;
       try {
+        // نسخة ابن عوف لا ترسل p_mosque (افتراضه في السيرفر 'awf')، فتعمل كما كانت ولو سبقت هذه الصفحةُ تحديثَ السيرفر
+        if(MOSQUE_ID !== 'awf') body = Object.assign({ p_mosque: MOSQUE_ID }, body);
         const res = await fetch(TASBIH_API + fn, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1300,7 +1308,7 @@
       }
       // ما بقي من طابور النسخة السابقة (Firebase) يُرسل إلى السيرفر مرة واحدة
       try {
-        const old = JSON.parse(localStorage.getItem('offline_queue') || '[]');
+        const old = JSON.parse(localStorage.getItem(KP + 'offline_queue') || '[]');
         if(Array.isArray(old)){
           old.forEach(item => {
             let n = Math.floor(Number(item && item.value));
@@ -1315,7 +1323,7 @@
           });
         }
       } catch(e) {}
-      try { localStorage.removeItem('offline_queue'); } catch(e) {}
+      try { localStorage.removeItem(KP + 'offline_queue'); } catch(e) {}
       saveOps();
     }
 
@@ -1524,7 +1532,7 @@
 
     function applyShared(r){
       total = (Number(r.total) || 0) + queued();
-      try { localStorage.setItem('offline_total', String(Number(r.total) || 0)); } catch(e) {}
+      try { localStorage.setItem(KP + 'offline_total', String(Number(r.total) || 0)); } catch(e) {}
       renderTotal();
 
       const limit = Number(r.limit) || 0;
@@ -2086,7 +2094,7 @@
     }
     loadBubbleState();
     loadOps();
-    try { total = (parseInt(localStorage.getItem('offline_total'), 10) || 0) + queued(); } catch(e) {}
+    try { total = (parseInt(localStorage.getItem(KP + 'offline_total'), 10) || 0) + queued(); } catch(e) {}
     if(currentUser) loadWeekManualCache();
     activeWeekKey = getCurrentWeekKey();
     render();

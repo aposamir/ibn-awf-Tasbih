@@ -60,6 +60,20 @@ jobs:
         with:
           gradle-version: '8.4'
 
+      # نسخة جامع الزبير بن العوام: تطبيق مستقل (applicationId آخر) من الشيفرة نفسها. تُبنى أولاً وتُنقل إلى dist/
+      # خارج مجلد البناء، ثم يجري بناء ابن عوف كما كان دون أي تغيير في خطواته.
+      - name: Build Zubair edition APK
+        run: |
+          gradle assembleRelease -PEDITION=zubair
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          mv app/build/outputs/apk/release/TasbeehApp-release.apk "$GITHUB_WORKSPACE/dist/zubair-Tasbih.apk"
+          cd "$GITHUB_WORKSPACE/dist"
+          zip -0 zubair-Tasbih.zip zubair-Tasbih.apk
+          unzip -t zubair-Tasbih.zip
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
       - name: Build release APK
         run: gradle assembleRelease
         env:
@@ -85,6 +99,8 @@ jobs:
           path: |
             app/build/outputs/apk/release/ibn-awf-Tasbih.apk
             app/build/outputs/apk/release/ibn-awf-Tasbih.zip
+            dist/zubair-Tasbih.apk
+            dist/zubair-Tasbih.zip
 
       - name: Remove previous release so only the newest build remains
         if: github.event_name != 'pull_request'
@@ -102,6 +118,7 @@ jobs:
             app/build/outputs/apk/release/ibn-awf-Tasbih.zip
             app/build/outputs/apk/release/ibn-awf-Tasp.zip
             app/build/outputs/apk/release/TasbeehApp-release.zip
+            dist/zubair-Tasbih.zip
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

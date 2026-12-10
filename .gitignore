@@ -8,3 +8,5 @@ local.properties
 # Built downloads: Pages takes them from the GitHub Release (pages.yml), never commit them
 docs/download/*.apk
 docs/download/*.zip
+docs/zubair/download/*.apk
+docs/zubair/download/*.zip
