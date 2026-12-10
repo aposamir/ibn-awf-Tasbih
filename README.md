@@ -8,6 +8,7 @@
 - **جامع عبد الرحمن بن عوف** (`awf`): `https://aposamir.github.io/ibn-awf-Tasbih/` والتطبيق `ibn-awf-Tasbih.apk`.
 - **جامع الزبير بن العوام** (`zub`): `https://aposamir.github.io/ibn-awf-Tasbih/zubair/` والتطبيق `zubair-Tasbih.apk` (معرّف تطبيق مستقل `com.aposamir.tasbeehapp.zubair` فيُثبَّت مع تطبيق ابن عوف على الجوال نفسه).
 - الأسماء المسجلة **والتنافس الأسبوعي (قائمة الأوائل) لكل مسجد وحده**؛ أما **العدّاد العام نحو المليار فواحد يجمع المساجد كلها**. الاسم نفسه يصح في مسجدين لشخصين مختلفين.
+- **عنوان المسبحة لكل المساجد:** «المسبحة المليارية في الصلاة على خير البرية ﷺ»، واسم المسجد سطر تحته. وأي مسجد من الدليل يُفتح بـ`?m=رقم_نشاطه&n=اسمه` (تفتحه حملة الفجر بمسجد المنتسب) فيتنافس أهله وحدهم (انظر `docs/NEW-MOSQUE.md`).
 - الصفحة ترسل `p_mosque` إلى السيرفر (نسخة ابن عوف لا ترسله فيبقى افتراضه `awf`). نسخ الصفحة تشترك في عنوان GitHub Pages، فمفاتيح `localStorage` لنسخة الزبير بادئتها `zub_` (والمعرّف `MOSQUE_ID` و`KP` في أول سكربت الصفحة).
 - **مسجد جديد:** صف في `tasbih.mosques` على السيرفر (migration في `majid-apps/dalil-hama-site`)، وإضافة نسخته في `tools/build_editions.py`.
 - **أندرويد:** النسخة الافتراضية ابن عوف؛ `gradle assembleRelease -PEDITION=zubair` تبني الزبير (يفعل ذلك `build.yml` ويرفع `zubair-Tasbih.zip` إلى الإصدار «latest»، وتأخذه `pages.yml` لصفحة `docs/zubair/download/`).

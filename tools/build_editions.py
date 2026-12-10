@@ -36,25 +36,20 @@ def edition_index(src, e):
     s = src
     s = must_replace(s, "const MOSQUE_ID = 'awf';", f"const MOSQUE_ID = '{e['id']}';", where='index')
     s = must_replace(s, f"const MOSQUE_NAME = '{AWF_NAME}';", f"const MOSQUE_NAME = '{e['name']}';", where='index')
-    s = must_replace(s, "const KP = '';", f"const KP = '{e['prefix']}';", where='index')
+    s = must_replace(s, "const EDITION_KP = '';", f"const EDITION_KP = '{e['prefix']}';", where='index')
     s = must_replace(s, f'<meta property="og:url" content="{PAGES}">', f'<meta property="og:url" content="{PAGES}{e["slug"]}/">')
     s = must_replace(s, f'<link rel="canonical" href="{PAGES}">', f'<link rel="canonical" href="{PAGES}{e["slug"]}/">')
-    # اسم المسجد في العنوان والبطاقة والرأس (ما عدا سطر MOSQUE_NAME الذي بدّلناه قبل قليل)
-    left = s.count(AWF_NAME)
-    s = s.replace(AWF_NAME, e['name'])
-    if left < 4:
-        sys.exit('build_editions: اسم المسجد أقل مما توقعت في index.html')
+    # العنوان عام لكل المساجد («المسبحة المليارية في الصلاة على خير البرية»)؛ اسم المسجد يظهر تحت العنوان من MOSQUE_NAME وحده
     return s
 
 
 def edition_share(src, e):
-    s = src.replace(AWF_NAME, e['name'])
-    s = must_replace(s, f'{PAGES}share.html', f'{PAGES}{e["slug"]}/share.html', 2, 'share')
+    s = must_replace(src, f'{PAGES}share.html', f'{PAGES}{e["slug"]}/share.html', 2, 'share')
     return s
 
 
 def edition_manifest(src, e):
-    return must_replace(src, AWF_NAME, e['name'], where='manifest')
+    return src   # الاسم عام لكل المساجد
 
 
 def edition_download(src, e):

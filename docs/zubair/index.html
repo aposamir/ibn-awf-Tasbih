@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>مسبحة جامع الزبير بن العوام</title>
+<title>المسبحة المليارية في الصلاة على خير البرية ﷺ</title>
 <meta name="description" content="مسبحة رقمية مشتركة لأذكار وصلاة على النبي ﷺ مع عدّاد جماعي وقائمة أوائل أسبوعية">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="مسبحة جامع الزبير بن العوام">
-<meta property="og:title" content="مسبحة جامع الزبير بن العوام">
+<meta property="og:site_name" content="المسبحة المليارية في الصلاة على خير البرية ﷺ">
+<meta property="og:title" content="المسبحة المليارية في الصلاة على خير البرية ﷺ">
 <meta property="og:description" content="مسبحة رقمية مشتركة لأذكار وصلاة على النبي ﷺ مع عدّاد جماعي وقائمة أوائل أسبوعية">
 <meta property="og:url" content="https://aposamir.github.io/ibn-awf-Tasbih/zubair/">
 <meta property="og:image" content="https://aposamir.github.io/ibn-awf-Tasbih/og-image.png">
@@ -383,6 +383,7 @@
     height:28px;
     background: var(--line);
   }
+  .mosque-line{ color:var(--gold-soft); font-size:0.95rem; margin-top:4px; opacity:.95; }
   .goal-wrap{ width:100%; }
   .goal-track{
     width:100%; height:5px; border-radius:999px;
@@ -588,7 +589,8 @@
 <body>
 <div class="wrap">
   <header>
-    <h1 id="appTitle">📿 مسبحة جامع الزبير بن العوام 🕌</h1>
+    <h1 id="appTitle">📿 المسبحة المليارية في الصلاة على خير البرية ﷺ 🕌</h1>
+    <div class="mosque-line" id="mosqueLine"></div>
   </header>
 
   <div class="dhikr-select" id="dhikrSelect">
@@ -677,7 +679,7 @@
 
     <div id="leaderboardContainer" style="display:none; width:100%;">
       <div class="leaderboard">
-        <h4>🏆 الأوائل هذا الأسبوع</h4>
+        <h4 id="boardTitle">🏆 الأوائل هذا الأسبوع</h4>
         <div class="week-info" id="weekInfo"></div>
         <div id="leaderboardBody"></div>
       </div>
@@ -720,11 +722,31 @@
   // (السبت إلى الجمعة بتوقيت دمشق) ويتحقق من صاحب الاسم ومن الحدود، ويحسب كل عملية مرة واحدة.
   const TASBIH_API = 'https://dalil-hama.majid.cfd/rest/v1/rpc/';
   // المسجد الذي تتبعه هذه النسخة: أسماؤه وتنافسه الأسبوعي له وحده، والعدّاد العام واحد لكل المساجد (سيرفر الدليل).
-  // 'awf' جامع الزبير بن العوام (الأصل) و'zub' جامع الزبير بن العوام. نسخة الزبير تُولَّد من هذا الملف بـ tools/build_editions.py،
+  // 'awf' جامع عبد الرحمن بن عوف (الأصل) و'zub' جامع الزبير بن العوام. نسخة الزبير تُولَّد من هذا الملف بـ tools/build_editions.py،
   // فلا تعدّل الأسطر الثلاثة التالية إلا من هناك. KP بادئة مفاتيح localStorage: نسخ الصفحة تشترك في عنوان GitHub Pages فلا تختلط أسماؤها وأرصدتها.
   const MOSQUE_ID = 'zub';
   const MOSQUE_NAME = 'جامع الزبير بن العوام';
-  const KP = 'zub_';
+  const EDITION_KP = 'zub_';
+  // مسجد من الدليل (حملة «فرسان الفجر وحور السحر» تفتح المسبحة بمسجد المنتسب): الرابط ‎?m=رقم_نشاط_المسجد&n=اسمه‎ فيصير المسجد 'd'+الرقم،
+  // وتُحفظ آخر قيمة على الجهاز كي يعمل الفتح من الشاشة الرئيسية بلا وسيط. السيرفر يتحقق أن الرقم مسجد منشور في الدليل ويأخذ اسمه منه.
+  const MOSQ = (function(){
+    let id = MOSQUE_ID, name = MOSQUE_NAME, kp = EDITION_KP;
+    try {
+      const q = new URLSearchParams(location.search);
+      let m = q.get('m'), n = q.get('n');
+      const SK = EDITION_KP + 'tasbeeh_mosque';
+      if(m && /^\d{1,9}$/.test(m)){
+        n = String(n || '').replace(/[\u0000-\u001F\u007F<>&"'`]/g, '').trim().slice(0, 80);
+        try { localStorage.setItem(SK, JSON.stringify({ m: m, n: n })); } catch(e) {}
+      } else {
+        m = null;
+        try { const sv = JSON.parse(localStorage.getItem(SK) || 'null'); if(sv && /^\d{1,9}$/.test(sv.m)){ m = sv.m; n = sv.n; } } catch(e) {}
+      }
+      if(m){ id = 'd' + m; name = n || 'المسجد'; kp = EDITION_KP + 'd' + m + '_'; }
+    } catch(e) {}
+    return { id: id, name: name, kp: kp };
+  })();
+  const KP = MOSQ.kp;
 
   (function(){
     const tapBtn = document.getElementById('tapBtn');
@@ -732,6 +754,9 @@
     const tapTarget = document.getElementById('tapTarget');
     const beadsEl = document.getElementById('beads');
     const totalValue = document.getElementById('totalValue');
+    // المسجد الذي يتنافس أهله: أسماؤهم وقائمة أوائلهم له وحده، أما العدّاد العام فواحد للجميع
+    document.getElementById('mosqueLine').textContent = MOSQ.name;
+    document.getElementById('boardTitle').textContent = '🏆 الأوائل هذا الأسبوع — ' + MOSQ.name;
     const goalFill = document.getElementById('goalFill');
     const goalNote = document.getElementById('goalNote');
     const personalValue = document.getElementById('personalValue');
@@ -1277,7 +1302,7 @@
       const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : 0;
       try {
         // نسخة ابن عوف لا ترسل p_mosque (افتراضه في السيرفر 'awf')، فتعمل كما كانت ولو سبقت هذه الصفحةُ تحديثَ السيرفر
-        if(MOSQUE_ID !== 'awf') body = Object.assign({ p_mosque: MOSQUE_ID }, body);
+        if(MOSQ.id !== 'awf') body = Object.assign({ p_mosque: MOSQ.id }, body);
         const res = await fetch(TASBIH_API + fn, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1409,6 +1434,12 @@
         p_ops: batch.map(o => ({ id: o.id, n: o.n, m: o.m ? 1 : 0 })),
         p_board: wantBoard
       }, keepalive);
+      if(r && r.error === 'mosque' && MOSQ.id !== MOSQUE_ID){
+        // الدليل لا يعرف هذا المسجد (رابط قديم أو مشوّه): ننسى الاختيار المحفوظ ونعود إلى مسجد هذه النسخة
+        try { localStorage.removeItem(EDITION_KP + 'tasbeeh_mosque'); } catch(e) {}
+        location.replace(location.pathname);
+        return;
+      }
       if(!r || r.error || !r.week) throw new Error((r && r.error) || 'bad response');
       if(typeof r.now === 'number') serverTimeOffsetMs = r.now - Math.round((t0 + Date.now()) / 2);
       markOnline();
