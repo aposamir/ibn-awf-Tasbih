@@ -746,7 +746,7 @@
         m = null;
         try { const sv = JSON.parse(localStorage.getItem(SK) || 'null'); if(sv && /^\d{1,9}$/.test(sv.m)){ m = sv.m; n = sv.n; } } catch(e) {}
       }
-      if(m){ id = 'd' + m; name = n || 'المسجد'; kp = EDITION_KP + 'd' + m + '_'; }
+      if(m){ id = 'd' + m; name = (n || 'المسجد').replace(/^مسجد(\s|$)/, 'جامع$1'); kp = EDITION_KP + 'd' + m + '_'; }
     } catch(e) {}
     return { id: id, name: name, kp: kp };
   })();
