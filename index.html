@@ -1599,7 +1599,7 @@
           const other = mq && mq !== MOSQ.name;
           // اسمي في مسجد آخر هو شخص آخر، أما اسمي في مسجدي فأنا
           if(!other && String(a[0]) === currentUser) return;
-          addActiveUser(String(a[0]), other ? shortMosque(mq) : '');
+          addActiveUser(String(a[0]), shortMosque(mq));
         });
       } else if(Array.isArray(r.active)){
         r.active.forEach(name => { if(name && name !== currentUser) addActiveUser(String(name), ''); });
@@ -1861,11 +1861,12 @@
       while(i > 0 && pre.test(w[i])){ last = w[i] + ' ' + last; i--; }
       return w[0] + ' ' + last;
     }
-    // اسم المسجد مختصراً: «ابن عوف» و«الزبير»، وغيرهما بلا «جامع/مسجد»
+    // اسم المسجد يظهر دائماً تحت الاسم: «جامع ابن عوف» و«جامع الزبير»، وغيرهما باسمه كما في الدليل
     function shortMosque(n){
-      if(/ابن عوف/.test(n)) return 'ابن عوف';
-      if(/الزبير/.test(n)) return 'الزبير';
-      return String(n).replace(/^(جامع|مسجد)\s+/, '');
+      n = String(n || '').trim();
+      if(/عوف/.test(n)) return 'جامع ابن عوف';
+      if(/الزبير/.test(n)) return 'جامع الزبير';
+      return n;
     }
 
     function addActiveUser(userName, mosqueLabel){
