@@ -304,6 +304,12 @@
     width: 100%;
     word-break: break-word;
   }
+  .active-dhikr-pill span.active-mq {
+    color: var(--gold);
+    opacity: 0.7;
+    font-size: 0.5rem;
+    white-space: nowrap;
+  }
   .active-dhikr-pill span {
     color: var(--cream);
     display: block;
@@ -1585,8 +1591,18 @@
       updateWeeklyLimitDisplay();
       renderMine();
 
-      if(Array.isArray(r.active)){
-        r.active.forEach(name => { if(name && name !== currentUser) addActiveUser(String(name)); });
+      // «يسبّح الآن» من كل المساجد: active_m = [[الاسم، المسجد]] (سيرفر جديد)، وactive أسماء فقط (احتياط)
+      if(Array.isArray(r.active_m)){
+        r.active_m.forEach(a => {
+          if(!Array.isArray(a) || !a[0]) return;
+          const mq = String(a[1] || '');
+          const other = mq && mq !== MOSQ.name;
+          // اسمي في مسجد آخر هو شخص آخر، أما اسمي في مسجدي فأنا
+          if(!other && String(a[0]) === currentUser) return;
+          addActiveUser(String(a[0]), other ? shortMosque(mq) : '');
+        });
+      } else if(Array.isArray(r.active)){
+        r.active.forEach(name => { if(name && name !== currentUser) addActiveUser(String(name), ''); });
       }
       if(Array.isArray(r.board)){
         lastBoard = r.board;
@@ -1697,9 +1713,9 @@
       userNameInput.value = name;
       showUserNameBadge(name);
       showToast('✅ تم حفظ الاسم: ' + name);
-      if(activeUsersTimers[name]){
-        clearTimeout(activeUsersTimers[name]);
-        delete activeUsersTimers[name];
+      if(activeUsersTimers[name + '|']){
+        clearTimeout(activeUsersTimers[name + '|'].t);
+        delete activeUsersTimers[name + '|'];
       }
       updateWeeklyLimitDisplay();
       renderMine();
@@ -1835,15 +1851,33 @@
       return 'op_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
     }
 
-    function addActiveUser(userName){
-      if(activeUsersTimers[userName]){
-        clearTimeout(activeUsersTimers[userName]);
+    // الاسم الأول وآخر كلمة (الكنية)؛ «عبد/أبو/ابن/آل/أم…» تُضم إلى ما بعدها. للعرض في المربع وحده
+    function shortName(full){
+      const w = String(full).trim().split(/\s+/);
+      if(w.length <= 2) return w.join(' ');
+      let last = w[w.length - 1];
+      const pre = /^(عبد|عبدال|أبو|ابو|ابن|بن|آل|ال|أم|ام|بنت)$/;
+      let i = w.length - 2;
+      while(i > 0 && pre.test(w[i])){ last = w[i] + ' ' + last; i--; }
+      return w[0] + ' ' + last;
+    }
+    // اسم المسجد مختصراً: «ابن عوف» و«الزبير»، وغيرهما بلا «جامع/مسجد»
+    function shortMosque(n){
+      if(/ابن عوف/.test(n)) return 'ابن عوف';
+      if(/الزبير/.test(n)) return 'الزبير';
+      return String(n).replace(/^(جامع|مسجد)\s+/, '');
+    }
+
+    function addActiveUser(userName, mosqueLabel){
+      const key = userName + '|' + (mosqueLabel || '');
+      if(activeUsersTimers[key]){
+        clearTimeout(activeUsersTimers[key].t);
       }
       // تأتي الأسماء النشطة مع كل استطلاع (كل 12–25 ثانية)، فتبقى الإشارة حتى الاستطلاع التالي
-      activeUsersTimers[userName] = setTimeout(() => {
-        delete activeUsersTimers[userName];
+      activeUsersTimers[key] = { name: userName, mq: mosqueLabel || '', t: setTimeout(() => {
+        delete activeUsersTimers[key];
         renderActiveUI();
-      }, 28000);
+      }, 28000) };
 
       renderActiveUI();
     }
@@ -1853,10 +1887,11 @@
       activeSideRight.innerHTML = '';
       activeSideLeft.innerHTML = '';
 
-      users.slice(0, 4).forEach((userName, idx) => {
+      users.slice(0, 4).forEach((key, idx) => {
+        const u = activeUsersTimers[key];
         const pill = document.createElement('div');
         pill.className = 'active-dhikr-pill';
-        pill.innerHTML = `📿 ${escapeHtml(userName)} <span>يصلي على النبي الآن</span>`;
+        pill.innerHTML = `📿 ${escapeHtml(shortName(u.name))}` + (u.mq ? `<span class="active-mq">${escapeHtml(u.mq)}</span>` : '') + ` <span>يصلي على النبي الآن</span>`;
         if(idx % 2 === 0){
           activeSideRight.appendChild(pill);
         } else {
