@@ -67,13 +67,15 @@
     display:flex;
     align-items:center;
     justify-content:center;
-    white-space:nowrap;
+    max-width:100%;
   }
+  /* يلتفّ على سطرين في الجوال الضيق: كان سطراً واحداً أعرض من الشاشة فتُقصّ حواف الصفحة كلها */
   header h1{
     font-family: serif;
     font-weight:700;
-    font-size: 1.35rem;
-    line-height:1.2;
+    font-size: clamp(1.05rem, 5vw, 1.35rem);
+    text-wrap: balance;
+    line-height:1.35;
     margin:0;
     color: var(--gold-soft);
     text-shadow: 0 0 18px rgba(228,200,136,0.25);
@@ -563,6 +565,7 @@
     line-height:2;
     text-shadow: 0 0 14px rgba(228,200,136,0.2);
   }
+  .name-overlay-skip{ margin:12px 0 0; font-size:0.78rem; line-height:1.8; opacity:0.85; }
   .in-app-bubble{
     position:fixed;
     left: 16px; top: 90px;
@@ -712,8 +715,9 @@
     </div>
     <div class="confirm-actions" style="margin-top:14px;">
       <button class="btn gold" id="nameOverlaySaveBtn">✅ الحفظ والمتابعة</button>
-      <button class="btn" id="nameOverlaySkipBtn">لاحقًا</button>
+      <button class="btn" id="nameOverlaySkipBtn">تجاوز ←</button>
     </div>
+    <p class="name-overlay-skip">إن تجاوزت سجّلنا صلواتك باسم «محب النبي» مع رقم خاص بك، وتستطيع كتابة اسمك متى شئت.</p>
   </div>
 </div>
 
@@ -739,6 +743,14 @@
       const q = new URLSearchParams(location.search);
       let m = q.get('m'), n = q.get('n');
       const SK = EDITION_KP + 'tasbeeh_mosque';
+      // ‎?m=0‎: تجاوز الزائر اختيار المسجد. مسجده المعروف على هذا الجهاز يبقى (أو اسمه المسجل في مسجد هذه النسخة)،
+      // وإلا فقائمة «محبّو النبي ﷺ» العامة ('gen' في السيرفر) فلا يدخل أوائل مسجد لم يختره.
+      if(m === '0'){
+        let known = false;
+        try { known = !!(localStorage.getItem(SK) || localStorage.getItem(EDITION_KP + 'tasbeeh_user_name')); } catch(e) {}
+        if(!known){ try { localStorage.setItem(SK, JSON.stringify({ m: '0', n: '' })); } catch(e) {} }
+        m = null;
+      }
       if(m && /^\d{1,9}$/.test(m)){
         n = String(n || '').replace(/[\u0000-\u001F\u007F<>&"'`]/g, '').trim().slice(0, 80);
         try { localStorage.setItem(SK, JSON.stringify({ m: m, n: n })); } catch(e) {}
@@ -746,7 +758,8 @@
         m = null;
         try { const sv = JSON.parse(localStorage.getItem(SK) || 'null'); if(sv && /^\d{1,9}$/.test(sv.m)){ m = sv.m; n = sv.n; } } catch(e) {}
       }
-      if(m){ id = 'd' + m; name = (n || 'المسجد').replace(/^مسجد(\s|$)/, 'جامع$1'); kp = EDITION_KP + 'd' + m + '_'; }
+      if(m === '0'){ id = 'gen'; name = 'محبّو النبي ﷺ'; kp = EDITION_KP + 'gen_'; }
+      else if(m){ id = 'd' + m; name = (n || 'المسجد').replace(/^مسجد(\s|$)/, 'جامع$1'); kp = EDITION_KP + 'd' + m + '_'; }
     } catch(e) {}
     return { id: id, name: name, kp: kp };
   })();
@@ -826,6 +839,9 @@
     const WEEKLY_MANUAL_LIMIT = 99999;
     const OPS_KEY = KP + 'tasbeeh_ops_v2';            // عمليات لم يؤكدها السيرفر بعد
     const WEEK_MANUAL_KEY = KP + 'tasbeeh_week_manual';
+    // من تجاوز كتابة اسمه: يعدّ فوراً (ولو دون إنترنت) بهذا الاسم المؤقت، والسيرفر يعطيه رقمه «محب النبي 1» (migration 0038).
+    // الرمز # لا يصل من اسم مكتوب (sanitizeKey يبدّله) فلا يلتبس باسم أحد
+    const GUEST = 'محب النبي #';
     const OP_MAX = 20000;                         // أكبر عملية يقبلها السيرفر (op_max)
     let ops = [];                                 // [{id, n, m: 1 للإضافة اليدوية, u: الاسم, s: أُرسلت مرة}]
     const opWaiters = new Map();
@@ -1464,9 +1480,7 @@
       // غيّر المشرف هذا الاسم أو ضمّه إلى اسم آخر: يكمل الجهاز على الجديد، وما بقي معلقاً باسمه القديم ينتقل إليه
       if(user && r.renamed && r.me && r.me.name && r.me.name !== user){
         const to = String(r.me.name);
-        ops.forEach(o => { if(o.u === user) o.u = to; });
-        saveOps();
-        if(user === currentUser) adoptRenamedName(user, to);
+        moveUser(user, to, null);
         user = to;
       }
 
@@ -1475,8 +1489,17 @@
       if(user && unclaimed){
         // الاسم غير مسجل لهذا الجهاز على السيرفر (جديد أو حرّره المدير): يُسجَّل، ثم تُرسل عملياته
         const c = await api('tasbih_claim', { p_device: deviceId, p_name: user });
-        if(c && c.ok) more = r.claim;
+        if(c && c.ok){
+          const to = String(c.name || user);
+          more = r.claim || to !== user;
+          if(to !== user) moveUser(user, to, user === GUEST ? '' : null);
+        }
         else if(c && c.error === 'taken') nameTakenElsewhere(user);
+        else if(c && c.error === 'name' && user !== GUEST){
+          // اسم حذفه المشرف ولا تقبله القواعد الحالية: كانت صلواته تبقى معلّقة إلى الأبد، فتُحسب له باسم «محب النبي»
+          moveUser(user, GUEST, '⚠️ الاسم «' + user + '» لم يعد مقبولاً، فسُجّلت صلواتك باسم «محب النبي». اكتب اسمك متى شئت');
+          more = true;
+        }
         else if(r.claim) throw new Error((c && c.error) || 'claim');
       } else if(user && r.me && r.me.own === false){
         nameTakenElsewhere(user);
@@ -1492,7 +1515,14 @@
       return more;
     }
 
-    function adoptRenamedName(from, to){
+    // ينقل ما لم يصل بعدُ من اسم إلى اسم، وصاحب الجهاز معه. msg: نص الإشعار، '' بلا إشعار، null رسالة «عدّل المشرف»
+    function moveUser(from, to, msg){
+      ops.forEach(o => { if(o.u === from) o.u = to; });
+      saveOps();
+      if(from === currentUser) adoptRenamedName(from, to, msg);
+    }
+
+    function adoptRenamedName(from, to, msg){
       currentUser = to;
       if(window.AndroidBridge && typeof AndroidBridge.setCurrentUserName === 'function'){
         try { AndroidBridge.setCurrentUserName(to); } catch(e) {}
@@ -1500,7 +1530,7 @@
       try { localStorage.setItem(USER_KEY, to); } catch(e) {}
       userNameInput.value = to;
       showUserNameBadge(to);
-      showToast('ℹ️ عدّل المشرف اسمك في المسبحة إلى: ' + to, 6000);
+      if(msg !== '') showToast(msg || 'ℹ️ عدّل المشرف اسمك في المسبحة إلى: ' + to, 6000);
       // ضغطات الفقاعة المحفوظة باسمه القديم والتطبيق مغلق تُحسب له باسمه الجديد
       try {
         if(window.AndroidBridge && typeof AndroidBridge.takePendingBubbleTaps === 'function'
@@ -1712,7 +1742,7 @@
       try { localStorage.setItem(USER_KEY, name); } catch(e) {}
       userNameInput.value = name;
       showUserNameBadge(name);
-      showToast('✅ تم حفظ الاسم: ' + name);
+      showToast(name === GUEST ? '✅ تُسجَّل صلواتك باسم «محب النبي»' : '✅ تم حفظ الاسم: ' + name);
       if(activeUsersTimers[name + '|']){
         clearTimeout(activeUsersTimers[name + '|'].t);
         delete activeUsersTimers[name + '|'];
@@ -1769,7 +1799,11 @@
     }
 
     nameOverlaySaveBtn.addEventListener('click', saveNameFromOverlay);
-    nameOverlaySkipBtn.addEventListener('click', hideNameOverlay);
+    // «تجاوز»: لا يُسأل عن اسمه بعدها، وصلواته محفوظة باسم «محب النبي» ورقمه
+    nameOverlaySkipBtn.addEventListener('click', () => {
+      hideNameOverlay();
+      if(!currentUser) finalizeSetUserName(GUEST);
+    });
     nameOverlayInput.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); saveNameFromOverlay(); } });
 
     // تسجيل الاسم لهذا الجهاز على السيرفر: يُقبل إن كان جديداً أو مسجلاً للجهاز نفسه
@@ -1789,7 +1823,9 @@
       const why = r && r.error;
       if(why === 'taken') showToast('⚠️ هذا الاسم مرتبط بجهاز آخر. استخدم اسماً مختلفاً لتجنب دمج أرصدة شخصين', 5500);
       else if(why === 'rate') showToast('⚠️ الطلبات كثيرة الآن، حاول بعد دقائق', 4500);
+      else if(why === 'name') showToast('❌ اكتب اسماً عربياً من 3 أحرف فأكثر، بلا أرقام ولا رموز', 5000);
       else showToast('❌ لم يُقبل الاسم، جرّب اسماً آخر', 4500);
+      if(!currentUser) maybeShowNameOverlay();
     }
 
     async function addManualCount(){
@@ -1973,7 +2009,7 @@
     }
 
     function tap(nativeBubbleAlreadyCounted = false){
-      if(addToTotal && !currentUser){ showToast('❌ سجّل اسمك أولاً للمشاركة في عدّ الصلاة على النبي ﷺ المشترك'); return false; }
+      if(addToTotal && !currentUser){ showNameOverlay(); return false; }
       current++;
 
       if(nativeBubbleAlreadyCounted && window.AndroidBridge && typeof AndroidBridge.getNativeBubbleCount === 'function'){
