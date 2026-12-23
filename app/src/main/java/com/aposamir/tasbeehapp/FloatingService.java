@@ -123,6 +123,7 @@ public class FloatingService extends Service {
         // Stop requests travel through the same intent queue as start requests, so a
         // pending startForegroundService() is always answered before the service stops.
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
+            setBubbleEnabled(false);
             stopForeground(true);
             stopSelf();
             return START_NOT_STICKY;
@@ -134,6 +135,7 @@ public class FloatingService extends Service {
         }
 
         currentScale = scale;
+        setBubbleEnabled(true);   // يقرؤها BootReceiver ليعيد الفقاعة بعد إعادة تشغيل الجوال
         if (floatingView == null) {
             createFloatingBubble(scale, true);
         } else {
@@ -142,6 +144,10 @@ public class FloatingService extends Service {
         if (pollRunnable == null) startPolling();
 
         return START_STICKY;
+    }
+
+    private void setBubbleEnabled(boolean on) {
+        getSharedPreferences("bubble_prefs", MODE_PRIVATE).edit().putBoolean("bubble_enabled", on).apply();
     }
 
     private void updateCounterText() {

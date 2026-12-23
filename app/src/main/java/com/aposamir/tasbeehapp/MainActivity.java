@@ -35,9 +35,9 @@ public class MainActivity extends AppCompatActivity {
         webSettings.setDomStorageEnabled(true);
         webView.setWebViewClient(new WebViewClient());
 
-        webView.loadUrl("file:///android_asset/index.html");
-
+        // الجسر قبل التحميل، وإلا قد لا تراه الصفحة
         webView.addJavascriptInterface(new WebAppInterface(), "AndroidBridge");
+        webView.loadUrl("file:///android_asset/index.html");
 
         // RECEIVER_NOT_EXPORTED عبر ContextCompat يمنع أي تطبيق آخر مثبّت
         // بنفس الجهاز من إرسال بث مزوّر باسم BUBBLE_TAPPED (كان يعمل على
