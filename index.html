@@ -664,7 +664,7 @@
 
     <div class="manual-input-area">
       <div class="manual-label">➕ لإضافة عدد الصلوات الخارجية (حد أقصى 99,999 في الأسبوع)</div>
-      <input type="number" id="manualInput" min="1" max="99999" maxlength="5" inputmode="numeric" placeholder="0">
+      <input type="text" id="manualInput" maxlength="5" autocomplete="off" inputmode="numeric" placeholder="0">
       <button class="btn success" id="manualAddBtn">➕ إضافة</button>
       <button class="btn danger" id="manualClearBtn">✖</button>
     </div>
@@ -1145,7 +1145,7 @@
     window.addEventListener('focus', () => refreshWeekIfChanged(false));
 
     function formatDateAr(d){
-      return new Intl.DateTimeFormat('ar-EG', {
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
         timeZone: 'UTC',
         day:'2-digit',
         month:'2-digit',
@@ -1336,17 +1336,47 @@
       }
     }
 
-    function saveOps(){
+    // المسبحة قد تكون مفتوحة في أكثر من تبويب، والمحفوظ واحد: ما حفظه تبويب آخر ولم يصل لا يُمحى بحفظ هذا التبويب.
+    const seenOps = new Set();                    // كل عملية عرفها هذا التبويب (ومنها ما حُسب فلا يعود)
+    const validOp = o => !!(o && o.id && o.u && Number(o.n) > 0);
+    function storedOps(){                         // null إن تعذّرت القراءة
       try {
-        if(ops.length) localStorage.setItem(OPS_KEY, JSON.stringify(ops));
+        const a = JSON.parse(localStorage.getItem(OPS_KEY) || '[]');
+        return Array.isArray(a) ? a.filter(validOp) : [];
+      } catch(e) { return null; }
+    }
+
+    function saveOps(){
+      ops.forEach(o => seenOps.add(o.id));
+      const all = (storedOps() || []).filter(o => !seenOps.has(o.id)).concat(ops);
+      try {
+        if(all.length) localStorage.setItem(OPS_KEY, JSON.stringify(all));
         else localStorage.removeItem(OPS_KEY);
       } catch(e) {}
+    }
+
+    // ما تركه تبويب آخر (ربما أُغلق) يُرسله هذا التبويب. يُعلَّم «أُرسل» فلا يزيده صاحبه، والسيرفر يحسبه مرة ولو أرسله الاثنان
+    function adoptStoredOps(){
+      const extra = (storedOps() || []).filter(o => !seenOps.has(o.id));
+      if(!extra.length) return;
+      extra.forEach(o => { o.s = 1; });
+      ops = extra.concat(ops);
+      saveOps();
+    }
+
+    // أخذها تبويب آخر ليرسلها، أو أرسلها: لا يُزاد عليها هنا وإلا ضاعت الزيادة (السيرفر يحسب المعرّف مرة واحدة)
+    function takenByOther(op){
+      const st = storedOps();
+      if(!st) return false;
+      const x = st.find(o => o.id === op.id);
+      return !x || !!x.s;
     }
 
     function loadOps(){
       try {
         const saved = JSON.parse(localStorage.getItem(OPS_KEY) || '[]');
-        ops = Array.isArray(saved) ? saved.filter(o => o && o.id && o.u && Number(o.n) > 0) : [];
+        ops = Array.isArray(saved) ? saved.filter(validOp) : [];
+        ops.forEach(o => { o.s = 1; });           // قد يكون صاحبها تبويباً ما زال مفتوحاً: لا يُزاد عليها
       } catch(e) {
         ops = [];
       }
@@ -1381,6 +1411,8 @@
     }
 
     function queueTaps(user, n){
+      const tail = ops[ops.length - 1];
+      if(tail && !tail.m && !tail.s && takenByOther(tail)) tail.s = 1;
       while(n > 0){
         const last = ops[ops.length - 1];
         // العملية التي أُرسلت مرة (s) لا تتغير بعدها: قد يكون السيرفر حسبها بعددها الأول
@@ -2130,20 +2162,25 @@
     setTimeout(() => { if(!isOnline) setOfflineStatus(); }, 10000);
 
     // في الخلفية لا استطلاع؛ وما لم يُرسل بعد يُرسل فوراً عند الخروج (ويبقى محفوظاً إن لم يصل)
+    let leftAt = 0;
     function flushOnLeave(){
       clearTimeout(syncTimer);
       syncTimer = 0;
       syncAt = 0;
-      if(!syncing && ops.some(o => !o.s)) syncOnce(true).catch(() => {});
+      if(!syncing && ops.length && Date.now() - leftAt > 1500){ leftAt = Date.now(); syncOnce(true).catch(() => {}); }
     }
     document.addEventListener('visibilitychange', () => {
-      if(document.hidden) flushOnLeave();
-      else sync();
+      if(document.hidden){ flushOnLeave(); return; }
+      // قد يكون تبويب آخر عدّ أو سجّل الاسم في غياب هذا
+      loadPersonal();
+      if(!currentUser){ loadUserName(); if(currentUser) hideNameOverlay(); }
+      adoptStoredOps();
+      sync();
     });
     window.addEventListener('pagehide', flushOnLeave);
     window.addEventListener('online', () => sync());
 
-    tapBtn.addEventListener('click', tap);
+    tapBtn.addEventListener('click', () => tap());   // لا تُمرَّر الضغطة نفسها: كانت تُفهم «من فقاعة أندرويد»
     resetBtn.addEventListener('click', () => {
       current = 0;
       cyclesThisSession = 0;
@@ -2172,7 +2209,8 @@
     manualClearBtn.addEventListener('click', () => { manualInput.value = ''; });
     manualInput.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); addManualCount(); } });
     manualInput.addEventListener('input', () => {
-      let v = manualInput.value.replace(/[^0-9]/g, '');
+      // أرقام لوحة المفاتيح العربية (٠-٩) كانت لا تُقبل
+      let v = manualInput.value.replace(/[٠-٩۰-۹]/g, c => c.charCodeAt(0) & 15).replace(/[^0-9]/g, '');
       if(v.length > 5) v = v.slice(0, 5);
       manualInput.value = v;
     });
