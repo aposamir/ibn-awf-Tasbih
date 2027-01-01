@@ -39,6 +39,9 @@ def edition_index(src, e):
     s = must_replace(s, "const EDITION_KP = '';", f"const EDITION_KP = '{e['prefix']}';", where='index')
     s = must_replace(s, f'<meta property="og:url" content="{PAGES}">', f'<meta property="og:url" content="{PAGES}{e["slug"]}/">')
     s = must_replace(s, f'<link rel="canonical" href="{PAGES}">', f'<link rel="canonical" href="{PAGES}{e["slug"]}/">')
+    # صندوق التطبيق في آخر الصفحة: ملفات المسجد نفسه واسمه
+    s = must_replace(s, f'{PAGES}download/ibn-awf-Tasbih.', f'{PAGES}{e["slug"]}/download/{e["slug"]}-Tasbih.', 2, 'apk')
+    s = must_replace(s, f'في قائمة {AWF_NAME}،', f'في قائمة {e["name"]}،', where='apk')
     # العنوان عام لكل المساجد («المسبحة المليارية في الصلاة على خير البرية»)؛ اسم المسجد يظهر تحت العنوان من MOSQUE_NAME وحده
     return s
 

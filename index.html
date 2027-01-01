@@ -592,6 +592,16 @@
   ::-webkit-scrollbar-track{ background:transparent; }
   ::-webkit-scrollbar-thumb{ background:var(--gold); border-radius:9px; }
   .tap-btn, .btn, .dhikr-chip, .total-reset{ touch-action: manipulation; }
+  .apk-box{ width:100%; margin:14px 0 24px; }
+  .apk-box[hidden]{ display:none; }
+  .apk-icon{ list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%; box-sizing:border-box; padding:12px 8px; border:1.5px solid var(--gold); border-radius:14px; color:var(--gold-soft); background:rgba(201,161,90,0.12); }
+  .apk-icon::-webkit-details-marker{ display:none; }
+  .apk-i{ font-size:1.6rem; line-height:1.2; }
+  .apk-icon b{ flex:1; text-align:center; white-space:nowrap; font-size:min(1.15rem, 3.85vw); }
+  .apk-opt{ margin-top:10px; padding:12px; border:1px solid rgba(201,161,90,0.3); border-radius:14px; text-align:center; }
+  .apk-opt .btn{ display:block; text-decoration:none; }
+  .apk-opt h4{ margin:0 0 4px; color:var(--gold-soft); }
+  .apk-opt p, .apk-note{ margin:8px 0 0; font-size:0.82rem; line-height:1.9; opacity:0.9; }
 </style>
 </head>
 <body>
@@ -693,8 +703,28 @@
     </div>
   </div>
 
+  <details class="apk-box" id="apkBox" hidden>
+    <summary class="apk-icon"><span class="apk-i">📲</span><b>تحميل برنامج المسبحة للاستفادة من الفقاعة العائمة</b></summary>
+    <div class="apk-opt">
+      <a class="btn gold" href="https://aposamir.github.io/ibn-awf-Tasbih/download/ibn-awf-Tasbih.apk">⬇️ تحميل التطبيق (APK)</a>
+      <p>الخيار المعتاد لجوالات أندرويد. الفقاعة تطفو فوق كل التطبيقات فتسبّح وأنت تتصفح.</p>
+    </div>
+    <div class="apk-opt">
+      <a class="btn gold" href="https://aposamir.github.io/ibn-awf-Tasbih/download/ibn-awf-Tasbih.zip">🗜️ تحميل مضغوط (ZIP)</a>
+      <p>إن لم ينزل الملف الأول أو منعه واتساب: نزّل هذا، ثم فك الضغط وافتح ملف APK.</p>
+    </div>
+    <div class="apk-opt">
+      <h4>🛠️ التثبيت</h4>
+      <p>١. افتح الملف واسمح بـ«تثبيت من مصدر غير معروف».<br>٢. افتح التطبيق واضغط «تفعيل الفقاعة».<br>٣. اسمح بـ«الظهور فوق التطبيقات».<br>٤. إن كان الإذن رمادياً: معلومات التطبيق ← ⋮ ← «السماح بالإعدادات المقيّدة».</p>
+    </div>
+    <div class="apk-opt">
+      <h4>🌐 دون تحميل (ومنها الآيفون)</h4>
+      <p>«تفعيل الفقاعة» هنا تعمل داخل هذه الصفحة فقط. ويمكنك إضافة الصفحة إلى الشاشة الرئيسية من قائمة المتصفح. الآيفون لا يقبل الفقاعة فوق التطبيقات.</p>
+    </div>
+    <p class="apk-note">ℹ️ صلوات التطبيق تُحسب في قائمة جامع عبد الرحمن بن عوف، وتدخل العدّاد العام.</p>
+  </details>
+  <script>if(location.protocol!=='file:') document.getElementById('apkBox').hidden=false;</script>
 </div>
-
 <div class="toast" id="toast"></div>
 
 <div class="confirm-overlay" id="confirmOverlay">
