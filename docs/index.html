@@ -773,14 +773,8 @@
       const q = new URLSearchParams(location.search);
       let m = q.get('m'), n = q.get('n');
       const SK = EDITION_KP + 'tasbeeh_mosque';
-      // ‎?m=0‎: تجاوز الزائر اختيار المسجد. مسجده المعروف على هذا الجهاز يبقى (أو اسمه المسجل في مسجد هذه النسخة)،
-      // وإلا فقائمة «محبّو النبي ﷺ» العامة ('gen' في السيرفر) فلا يدخل أوائل مسجد لم يختره.
-      if(m === '0'){
-        let known = false;
-        try { known = !!(localStorage.getItem(SK) || localStorage.getItem(EDITION_KP + 'tasbeeh_user_name')); } catch(e) {}
-        if(!known){ try { localStorage.setItem(SK, JSON.stringify({ m: '0', n: '' })); } catch(e) {} }
-        m = null;
-      }
+      // ‎?m=0‎: زر «المليارية» في الدليل (مجيد 1/1): قائمة «المليارية» العامة ('gen' في السيرفر)، ولا يُغيَّر المسجد المحفوظ.
+      if(m === '0'){ return { id: 'gen', name: 'المليارية', kp: EDITION_KP + 'gen_' }; }
       if(m && /^\d{1,9}$/.test(m)){
         n = String(n || '').replace(/[\u0000-\u001F\u007F<>&"'`]/g, '').trim().slice(0, 80);
         try { localStorage.setItem(SK, JSON.stringify({ m: m, n: n })); } catch(e) {}
@@ -788,7 +782,7 @@
         m = null;
         try { const sv = JSON.parse(localStorage.getItem(SK) || 'null'); if(sv && /^\d{1,9}$/.test(sv.m)){ m = sv.m; n = sv.n; } } catch(e) {}
       }
-      if(m === '0'){ id = 'gen'; name = 'محبّو النبي ﷺ'; kp = EDITION_KP + 'gen_'; }
+      if(m === '0'){ id = 'gen'; name = 'المليارية'; kp = EDITION_KP + 'gen_'; }
       else if(m){ id = 'd' + m; name = (n || 'المسجد').replace(/^مسجد(\s|$)/, 'جامع$1'); kp = EDITION_KP + 'd' + m + '_'; }
     } catch(e) {}
     return { id: id, name: name, kp: kp };
