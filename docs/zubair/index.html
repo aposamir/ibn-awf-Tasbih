@@ -1905,7 +1905,7 @@
       const why = r && r.error;
       if(why === 'taken') showToast('⚠️ هذا الاسم مرتبط بجهاز آخر. استخدم اسماً مختلفاً لتجنب دمج أرصدة شخصين', 5500);
       else if(why === 'rate') showToast('⚠️ الطلبات كثيرة الآن، حاول بعد دقائق', 4500);
-      else if(why === 'name') showToast('❌ اكتب اسماً عربياً من 3 أحرف فأكثر، بلا أرقام ولا رموز', 5000);
+      else if(why === 'name') showToast('❌ اكتب اسماً عربياً من 3 أحرف فأكثر، ويصح رقم في آخره', 5000);
       else showToast('❌ لم يُقبل الاسم، جرّب اسماً آخر', 4500);
       if(!currentUser) maybeShowNameOverlay();
     }
