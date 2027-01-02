@@ -191,11 +191,12 @@
     box-sizing:border-box;
   }
   #nameOverlayInput{
-    width:80%;
-    max-width:260px;
+    width:100%;
+    max-width:320px;
     font-size:1rem;
-    padding:10px 16px;
+    padding:10px 8px;
   }
+  #nameOverlayInput::placeholder{ font-size:.92rem; }
   .counter-wrapper {
     position: relative;
     width: 100%;
@@ -741,13 +742,13 @@
   <div class="confirm-box">
     <p class="name-overlay-poem">أهلاً وسهلاً بكم، أكرمنا باسمك الكريم، فبه سنرتقي،<br>فنحو المليار صلاة على الحبيب «صلاة ربي وسلامه عليه» نمضي.</p>
     <div class="name-input-area" style="margin-top:6px;">
-      <input type="text" id="nameOverlayInput" placeholder="✏️ اسمك الكريم" maxlength="30">
+      <input type="text" id="nameOverlayInput" placeholder="✏️ اسمك الكريم أو محب النبي" maxlength="30">
     </div>
     <div class="confirm-actions" style="margin-top:14px;">
       <button class="btn gold" id="nameOverlaySaveBtn">✅ الحفظ والمتابعة</button>
       <button class="btn" id="nameOverlaySkipBtn">تجاوز ←</button>
     </div>
-    <p class="name-overlay-skip">إن تجاوزت سجّلنا صلواتك باسم «محب النبي» مع رقم خاص بك، وتستطيع كتابة اسمك متى شئت.</p>
+    <p class="name-overlay-skip" id="nameOverlayNote">دون كتابة اسم تُسجَّل صلواتك باسم «محب النبي» مع رقم خاص بك، وتستطيع كتابة اسمك متى شئت.</p>
   </div>
 </div>
 
@@ -1823,9 +1824,31 @@
       checkNameUsedBeforeAndSave(name);
     }
 
+    // رقم «محب النبي» التالي يُحجز لهذا الجوال عند ظهور النافذة (tasbih_claim يعيد للجوال رقمه نفسه)، فيكون الظاهر هو المسجَّل.
+    // دون إنترنت يبقى الاسم بلا رقم، ويأتي رقمه عند المزامنة
+    let guestName = '';
+    function showGuestName(){
+      const name = guestName || 'محب النبي';
+      nameOverlayInput.placeholder = '✏️ اسمك الكريم أو ' + name;
+      document.getElementById('nameOverlayNote').textContent = 'دون كتابة اسم تُسجَّل صلواتك باسم «' + name + '»' + (guestName ? '' : ' مع رقم خاص بك') + '، وتستطيع كتابة اسمك متى شئت.';
+    }
+    async function reserveGuestName(){
+      if(guestName) return;
+      try {
+        const r = await api('tasbih_claim', { p_device: deviceId, p_name: GUEST });
+        if(r && r.ok && r.name){ guestName = String(r.name); showGuestName(); }
+      } catch(e) {}
+    }
+    function enterAsGuest(){
+      hideNameOverlay();
+      if(!currentUser) finalizeSetUserName(guestName || GUEST);
+    }
+
     function showNameOverlay(){
       nameOverlayInput.value = '';
       nameOverlay.classList.add('show');
+      showGuestName();
+      reserveGuestName();
     }
 
     function hideNameOverlay(){
@@ -1840,7 +1863,7 @@
 
     function saveNameFromOverlay(){
       const name = sanitizeKey(nameOverlayInput.value);
-      if(!name){ showToast('❌ أدخل اسمك أولاً'); return; }
+      if(!name){ enterAsGuest(); return; }
       if(name.length > 30){ showToast('❌ الاسم طويل جداً'); return; }
 
       if(currentUser && name !== currentUser && hasPendingWorkForCurrentUser()){
@@ -1856,10 +1879,7 @@
 
     nameOverlaySaveBtn.addEventListener('click', saveNameFromOverlay);
     // «تجاوز»: لا يُسأل عن اسمه بعدها، وصلواته محفوظة باسم «محب النبي» ورقمه
-    nameOverlaySkipBtn.addEventListener('click', () => {
-      hideNameOverlay();
-      if(!currentUser) finalizeSetUserName(GUEST);
-    });
+    nameOverlaySkipBtn.addEventListener('click', enterAsGuest);
     nameOverlayInput.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); saveNameFromOverlay(); } });
 
     // تسجيل الاسم لهذا الجهاز على السيرفر: يُقبل إن كان جديداً أو مسجلاً للجهاز نفسه
