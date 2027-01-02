@@ -133,7 +133,7 @@
     display:flex;
     gap:6px;
     margin-top:8px;
-    flex-wrap:nowrap;
+    flex-wrap:wrap;
     align-items:center;
     justify-content:center;
     width:100%;
@@ -182,7 +182,7 @@
     font-size:0.8rem;
     line-height:1.2;
     color:var(--gold-soft);
-    flex:1 1 0;
+    flex:1 0 100%;   /* سطر وحده: «مشتاقة للحبيب ﷺ 02» يظهر برقمه كاملاً */
     min-width:0;
     overflow:hidden;
     text-overflow:ellipsis;
@@ -826,6 +826,8 @@
   })();
   const KP = MOSQ.kp + (FEMALE ? 'f_' : '') + (SUB ? 'u' + SUB + '_' : '');
   const LOVER = FEMALE ? 'مشتاقة للحبيب' : 'مشتاق للحبيب';
+  // ﷺ بعد «الحبيب» في العرض وحده (مجيد 2/1)؛ المحفوظ في السيرفر بلا ﷺ فلا تتغير الأسماء ولا أرصدتها
+  const pretty = (n) => String(n).replace(/^(مشتاقة? للحبيب)(?= |$)/, '$1 ﷺ');
 
   (function(){
     const tapBtn = document.getElementById('tapBtn');
@@ -1329,7 +1331,7 @@
 
     function showUserNameBadge(name){
       document.getElementById('pinLink').hidden = !name || name === GUEST;
-      userNameDisplay.textContent = '👤 ' + name;
+      userNameDisplay.textContent = '👤 ' + pretty(name);
       userNameDisplay.style.display = 'inline-block';
     }
 
@@ -1341,7 +1343,7 @@
           if(window.AndroidBridge && typeof AndroidBridge.setCurrentUserName === 'function'){
             try { AndroidBridge.setCurrentUserName(s); } catch(e) {}
           }
-          userNameInput.value = s;
+          userNameInput.value = pretty(s);
           showUserNameBadge(s);
         }
       } catch(e){}
@@ -1350,6 +1352,7 @@
     function sanitizeKey(str) {
       return str
         .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
+        .replace(/\s*ﷺ/g, '')
         .replace(/[.#$[\]/]/g, '_')
         // strip HTML-special characters too, as defense in depth on top
         // of escapeHtml() at render time
@@ -1591,7 +1594,7 @@
         else if(c && c.error === 'taken') nameTakenElsewhere(user);
         else if(c && c.error === 'name' && user !== GUEST){
           // اسم حذفه المشرف ولا تقبله القواعد الحالية: كانت صلواته تبقى معلّقة إلى الأبد، فتُحسب له باسم «محب النبي»
-          moveUser(user, GUEST, '⚠️ الاسم «' + user + '» لم يعد مقبولاً، فسُجّلت صلواتك باسم «' + LOVER + '». اكتب اسمك متى شئت');
+          moveUser(user, GUEST, '⚠️ الاسم «' + user + '» لم يعد مقبولاً، فسُجّلت صلواتك باسم «' + pretty(LOVER) + '». اكتب اسمك متى شئت');
           more = true;
         }
         else if(r.claim) throw new Error((c && c.error) || 'claim');
@@ -1622,7 +1625,7 @@
         try { AndroidBridge.setCurrentUserName(to); } catch(e) {}
       }
       try { localStorage.setItem(USER_KEY, to); } catch(e) {}
-      userNameInput.value = to;
+      userNameInput.value = pretty(to);
       showUserNameBadge(to);
       if(msg !== '') showToast(msg || 'ℹ️ عدّل المشرف اسمك في المسبحة إلى: ' + to, 6000);
       // ضغطات الفقاعة المحفوظة باسمه القديم والتطبيق مغلق تُحسب له باسمه الجديد
@@ -1834,9 +1837,9 @@
       meAll = null;
       allTimeTotalValue.textContent = '0';
       try { localStorage.setItem(USER_KEY, name); } catch(e) {}
-      userNameInput.value = name;
+      userNameInput.value = pretty(name);
       showUserNameBadge(name);
-      showToast(name === GUEST ? '✅ تُسجَّل صلواتك باسم «' + LOVER + '»' : '✅ تم حفظ الاسم: ' + name);
+      showToast(name === GUEST ? '✅ تُسجَّل صلواتك باسم «' + pretty(LOVER) + '»' : '✅ تم حفظ الاسم: ' + pretty(name));
       if(activeUsersTimers[name + '|']){
         clearTimeout(activeUsersTimers[name + '|'].t);
         delete activeUsersTimers[name + '|'];
@@ -1853,7 +1856,7 @@
       if(!name){ showToast('❌ أدخل اسمك أولاً'); return; }
       if(name.length > 30){ showToast('❌ الاسم طويل جداً'); return; }
       if(currentUser && name !== currentUser && hasPendingWorkForCurrentUser()){
-        userNameInput.value = currentUser;
+        userNameInput.value = pretty(currentUser);
         showToast('⚠️ توجد ضغطات أو إضافات معلقة للاسم الحالي. انتظر مزامنتها قبل تغيير الاسم', 6000);
         sync();
         return;
@@ -1865,7 +1868,7 @@
     // دون إنترنت يبقى الاسم بلا رقم، ويأتي رقمه عند المزامنة
     let guestName = '';
     function showGuestName(){
-      const name = guestName || LOVER;
+      const name = pretty(guestName || LOVER);
       nameOverlayInput.placeholder = '✏️ اسمك الكريم أو ' + name;
       document.getElementById('nameOverlayNote').textContent = 'دون كتابة اسم تُسجَّل صلواتك باسم «' + name + '»' + (guestName ? '' : ' مع رقم خاص بك') + '، وتستطيع كتابة اسمك متى شئت.';
     }
@@ -1910,7 +1913,7 @@
         return;
       }
       hideNameOverlay();
-      userNameInput.value = name;
+      userNameInput.value = pretty(name);
       checkNameUsedBeforeAndSave(name);
     }
 
@@ -1939,7 +1942,7 @@
       } catch(e) { showToast('❌ يلزم الاتصال بالإنترنت، حاول مجدداً', 4500); return null; }
     }
     function askSetPin(name){
-      openPin('ضع رمزاً من 4 أرقام تسترجع به اسمك «' + name + '» إن غيّرت جوالك. احفظه ولا تعطه لأحد.', '✅ حفظ الرمز', 'لاحقاً', async () => {
+      openPin('ضع رمزاً من 4 أرقام تسترجع به اسمك «' + pretty(name) + '» إن غيّرت جوالك. احفظه ولا تعطه لأحد.', '✅ حفظ الرمز', 'لاحقاً', async () => {
         const r = await sendPin(name);
         if(!r) return;
         if(r.ok){ closePin(); showToast('✅ حُفظ رمزك'); }
@@ -1947,7 +1950,7 @@
       });
     }
     function askRecover(name){
-      openPin('الاسم «' + name + '» محفوظ على جوال آخر. إن كان اسمك فأدخل رمزك لتسترجعه بصلواته، وإلا فاختر اسماً غيره أو أضف رقماً في آخره.', '✅ استرجاع اسمي', 'اسم آخر', async () => {
+      openPin('الاسم «' + pretty(name) + '» محفوظ على جوال آخر. إن كان اسمك فأدخل رمزك لتسترجعه بصلواته، وإلا فاختر اسماً غيره أو أضف رقماً في آخره.', '✅ استرجاع اسمي', 'اسم آخر', async () => {
         const r = await sendPin(name);
         if(!r) return;
         if(r.ok){ closePin(); markOnline(); finalizeSetUserName(String(r.name || name)); return; }
@@ -2045,6 +2048,7 @@
 
     // الاسم الأول وآخر كلمة (الكنية)؛ «عبد/أبو/ابن/آل/أم…» تُضم إلى ما بعدها. للعرض في المربع وحده
     function shortName(full){
+      if(pretty(full) !== String(full)) return pretty(full);
       const w = String(full).trim().split(/\s+/);
       if(w.length <= 2) return w.join(' ');
       let last = w[w.length - 1];
@@ -2146,7 +2150,7 @@
         const isUser = name === currentUser;
         const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1);
         html += '<div class="leaderboard-item" style="' + (isUser ? 'background:rgba(201,161,90,0.18);border-radius:6px;padding:4px 8px;margin:2px 0;' : 'padding:4px 8px;') + '">' +
-          '<span><span class="lb-rank">' + medal + '</span> <span class="lb-name">' + escapeHtml(name) + (isUser ? ' ⭐' : '') + '</span></span>' +
+          '<span><span class="lb-rank">' + medal + '</span> <span class="lb-name">' + escapeHtml(pretty(name)) + (isUser ? ' ⭐' : '') + '</span></span>' +
           '<span class="lb-count">' + Number(count).toLocaleString('en-US') + '</span></div>';
       });
       leaderboardBody.innerHTML = html;
