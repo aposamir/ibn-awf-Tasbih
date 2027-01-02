@@ -812,7 +812,19 @@
   })();
   // ‎?g=f‎ رابط «حور السحر»: اسم البنت وعدّادها مستقلان عن أخيها على الجوال نفسه (مجيد 2/1)
   const FEMALE = /[?&]g=f(&|$)/.test(location.search);
-  const KP = MOSQ.kp + (FEMALE ? 'f_' : '');
+  // ‎?u=‎ من فرسان الفجر: لكل مشترك على الجوال مسبحته (مجيد 2/1). أول من يفتحها يأخذ المحفوظة سابقاً باسمها وعدّادها.
+  const SUB = (function(){
+    const base = MOSQ.kp + (FEMALE ? 'f_' : '');
+    const m = location.search.match(/[?&]u=([a-z0-9]{4,16})(&|$)/);
+    if(!m) return '';
+    try {
+      const k = base + 'tasbeeh_owner';
+      const owner = localStorage.getItem(k);
+      if(!owner){ localStorage.setItem(k, m[1]); return ''; }
+      return owner === m[1] ? '' : m[1];
+    } catch(e) { return ''; }
+  })();
+  const KP = MOSQ.kp + (FEMALE ? 'f_' : '') + (SUB ? 'u' + SUB + '_' : '');
   const LOVER = FEMALE ? 'مشتاقة للحبيب' : 'مشتاق للحبيب';
 
   (function(){
@@ -2334,7 +2346,8 @@
     userNameInput.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); setUserName(); } });
     toggleLeaderboardBtn.addEventListener('click', toggleLeaderboard);
 
-    deviceId = getOrCreateDeviceId();
+    // السيرفر يربط الاسم بالجوال: لكل مسبحة إضافية معرّف مشتق فيكون لها رقمها واسمها
+    deviceId = getOrCreateDeviceId() + (SUB ? '.' + SUB : '');
     if(!loadSessionState()){
       setDhikr('اللهم صل على محمد وآله وسلم', '∞', 'true');
     } else {
