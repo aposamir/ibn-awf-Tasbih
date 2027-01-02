@@ -746,7 +746,6 @@
     </div>
     <div class="confirm-actions" style="margin-top:14px;">
       <button class="btn gold" id="nameOverlaySaveBtn">✅ الحفظ والمتابعة</button>
-      <button class="btn" id="nameOverlaySkipBtn">تجاوز ←</button>
     </div>
     <p class="name-overlay-skip" id="nameOverlayNote">دون كتابة اسم تُسجَّل صلواتك باسم «مشتاق للحبيب» مع رقم خاص بك، وتستطيع كتابة اسمك متى شئت.</p>
   </div>
@@ -835,7 +834,6 @@
     const nameOverlay = document.getElementById('nameOverlay');
     const nameOverlayInput = document.getElementById('nameOverlayInput');
     const nameOverlaySaveBtn = document.getElementById('nameOverlaySaveBtn');
-    const nameOverlaySkipBtn = document.getElementById('nameOverlaySkipBtn');
 
     let current = 0, total = 0, personal = 0, personalSalawat = 0, cyclesThisSession = 0;
     let bubbleCount = 0;
@@ -1878,8 +1876,7 @@
     }
 
     nameOverlaySaveBtn.addEventListener('click', saveNameFromOverlay);
-    // «تجاوز»: لا يُسأل عن اسمه بعدها، وصلواته محفوظة باسم «مشتاق للحبيب» ورقمه
-    nameOverlaySkipBtn.addEventListener('click', enterAsGuest);
+    // «الحفظ» دون اسم: لا يُسأل عن اسمه بعدها، وصلواته محفوظة باسم «مشتاق للحبيب» ورقمه
     nameOverlayInput.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); saveNameFromOverlay(); } });
 
     // تسجيل الاسم لهذا الجهاز على السيرفر: يُقبل إن كان جديداً أو مسجلاً للجهاز نفسه
