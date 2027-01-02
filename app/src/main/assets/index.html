@@ -133,7 +133,7 @@
     display:flex;
     gap:6px;
     margin-top:8px;
-    flex-wrap:wrap;
+    flex-wrap:nowrap;
     align-items:center;
     justify-content:center;
     width:100%;
@@ -182,7 +182,8 @@
     font-size:0.7rem;
     line-height:1.2;
     color:var(--gold-soft);
-    flex:1 0 100%;   /* سطر وحده: «مشتاقة للحبيب ﷺ 02» يظهر برقمه كاملاً */
+    flex:0 1 auto;   /* مع الخانة والزر في سطر واحد، بعرض الاسم */
+    max-width:46%;
     min-width:0;
     overflow:hidden;
     text-overflow:ellipsis;
@@ -826,8 +827,10 @@
   })();
   const KP = MOSQ.kp + (FEMALE ? 'f_' : '') + (SUB ? 'u' + SUB + '_' : '');
   const LOVER = FEMALE ? 'مشتاقة للحبيب' : 'مشتاق للحبيب';
-  // ﷺ بعد «الحبيب» في العرض وحده (مجيد 2/1)؛ المحفوظ في السيرفر بلا ﷺ فلا تتغير الأسماء ولا أرصدتها
-  const pretty = (n) => String(n).replace(/^(مشتاقة? للحبيب)(?= |$)/, '$1 ﷺ');
+  // رقم «مشتاق للحبيب» يظهر «محب النبي 02 ﷺ» وللبنت «محبة النبي 02 ﷺ» (مجيد 2/1). في العرض وحده: المحفوظ في السيرفر كما هو
+  const pretty = (n) => String(n)
+    .replace(/^(?:مشتاق للحبيب|محب النبي)( \d+)?$/, 'محب النبي$1 ﷺ')
+    .replace(/^مشتاقة للحبيب( \d+)?$/, 'محبة النبي$1 ﷺ');
 
   (function(){
     const tapBtn = document.getElementById('tapBtn');
@@ -1350,6 +1353,9 @@
     }
 
     function sanitizeKey(str) {
+      // حفظ الاسم الظاهر نفسه لا يغيّر الاسم المحفوظ (فلا يبدأ من الصفر)
+      const bare = (t) => String(t).replace(/\s*ﷺ/g, '').trim();
+      if(currentUser && bare(str) === bare(pretty(currentUser))) return currentUser;
       return str
         .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
         .replace(/\s*ﷺ/g, '')
