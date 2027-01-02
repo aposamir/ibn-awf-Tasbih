@@ -197,6 +197,10 @@
     padding:10px 8px;
   }
   #nameOverlayInput::placeholder{ font-size:.92rem; }
+  .pin-link{ background:none; border:0; color:var(--gold-soft); font:inherit; font-size:.82rem; text-decoration:underline; cursor:pointer; margin-top:10px; padding:4px; }
+  .pin-link[hidden]{ display:none; }
+  #pinInput{ width:160px; box-sizing:border-box; text-align:center; font-size:1.3rem; letter-spacing:6px; padding:8px; border-radius:10px; border:1px solid rgba(201,161,90,0.5); background:rgba(255,255,255,0.08); color:var(--cream); }
+  #pinInput::placeholder{ letter-spacing:0; font-size:.95rem; }
   .counter-wrapper {
     position: relative;
     width: 100%;
@@ -690,6 +694,8 @@
       <span id="userNameDisplay" class="user-badge" style="display:none;"></span>
     </div>
 
+    <button type="button" class="pin-link" id="pinLink" hidden>🔑 رمز استرجاع اسمي (إن غيّرت جوالك)</button>
+
     <div class="leaderboard-bar">
       <button class="btn info" id="toggleLeaderboardBtn" style="font-size:0.75rem;padding:6px 14px;">🏆 الأوائل في هذا الأسبوع هم...</button>
       <span class="live-badge" id="connectionStatus">● جاري الاتصال...</span>
@@ -740,6 +746,17 @@
     <div class="confirm-actions">
       <button class="btn gold" id="confirmOkBtn">موافق</button>
       <button class="btn danger" id="confirmCancelBtn">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-overlay" id="pinOverlay">
+  <div class="confirm-box">
+    <p class="name-overlay-poem" id="pinText"></p>
+    <input type="text" id="pinInput" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="4 أرقام" dir="ltr">
+    <div class="confirm-actions" style="margin-top:14px;">
+      <button class="btn gold" id="pinOkBtn"></button>
+      <button class="btn" id="pinCancelBtn"></button>
     </div>
   </div>
 </div>
@@ -1299,6 +1316,7 @@
     }
 
     function showUserNameBadge(name){
+      document.getElementById('pinLink').hidden = !name || name === GUEST;
       userNameDisplay.textContent = '👤 ' + name;
       userNameDisplay.style.display = 'inline-block';
     }
@@ -1888,6 +1906,49 @@
     // «الحفظ» دون اسم: لا يُسأل عن اسمه بعدها، وصلواته محفوظة باسم «مشتاق للحبيب» ورقمه
     nameOverlayInput.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); saveNameFromOverlay(); } });
 
+    // رمز استرجاع الاسم (migration 0107): صاحب الاسم يضعه، ومن جوال آخر يُدخله فيعود اسمه بصلواته
+    let pinAsk = null;
+    function openPin(text, ok, cancel, onOk, onCancel){
+      pinAsk = { onOk: onOk, onCancel: onCancel };
+      document.getElementById('pinText').textContent = text;
+      document.getElementById('pinOkBtn').textContent = ok;
+      document.getElementById('pinCancelBtn').textContent = cancel;
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinOverlay').classList.add('show');
+    }
+    function closePin(){ document.getElementById('pinOverlay').classList.remove('show'); }
+    async function sendPin(name){
+      const pin = document.getElementById('pinInput').value.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim();
+      if(!/^\d{4}$/.test(pin)){ showToast('❌ الرمز 4 أرقام'); return null; }
+      try {
+        const r = await api('tasbih_pin', { p_device: deviceId, p_name: name, p_pin: pin });
+        if(r && r.ok){ try { localStorage.setItem(KP + 'tasbih_pin_name', String(r.name || name)); } catch(e) {} }
+        return r || {};
+      } catch(e) { showToast('❌ يلزم الاتصال بالإنترنت، حاول مجدداً', 4500); return null; }
+    }
+    function askSetPin(name){
+      openPin('ضع رمزاً من 4 أرقام تسترجع به اسمك «' + name + '» إن غيّرت جوالك. احفظه ولا تعطه لأحد.', '✅ حفظ الرمز', 'لاحقاً', async () => {
+        const r = await sendPin(name);
+        if(!r) return;
+        if(r.ok){ closePin(); showToast('✅ حُفظ رمزك'); }
+        else showToast('⚠️ لم يُحفظ الرمز، حاول بعد قليل', 4500);
+      });
+    }
+    function askRecover(name){
+      openPin('الاسم «' + name + '» محفوظ على جوال آخر. إن كان اسمك فأدخل رمزك لتسترجعه بصلواته، وإلا فاختر اسماً غيره أو أضف رقماً في آخره.', '✅ استرجاع اسمي', 'اسم آخر', async () => {
+        const r = await sendPin(name);
+        if(!r) return;
+        if(r.ok){ closePin(); markOnline(); finalizeSetUserName(String(r.name || name)); return; }
+        if(r.error === 'wrong') showToast('❌ الرمز غير صحيح، بقي ' + Number(r.left || 0) + ' محاولات', 4500);
+        else if(r.error === 'locked') showToast('⚠️ محاولات خاطئة كثيرة، جرّب غداً', 5000);
+        else if(r.error === 'nopin') showToast('⚠️ لم يوضع لهذا الاسم رمز. اختر اسماً غيره أو أضف رقماً', 5500);
+        else showToast('⚠️ تعذّر الاسترجاع، حاول بعد قليل', 4500);
+      }, () => { if(!currentUser) maybeShowNameOverlay(); });
+    }
+    document.getElementById('pinOkBtn').addEventListener('click', () => { if(pinAsk) pinAsk.onOk(); });
+    document.getElementById('pinCancelBtn').addEventListener('click', () => { closePin(); if(pinAsk && pinAsk.onCancel) pinAsk.onCancel(); });
+    document.getElementById('pinLink').addEventListener('click', () => { if(currentUser && currentUser !== GUEST) askSetPin(currentUser); });
+
     // تسجيل الاسم لهذا الجهاز على السيرفر: يُقبل إن كان جديداً أو مسجلاً للجهاز نفسه
     async function checkNameUsedBeforeAndSave(name){
       let r;
@@ -1899,12 +1960,16 @@
       }
       if(r && r.ok){
         markOnline();
-        finalizeSetUserName(String(r.name || name));
+        const got = String(r.name || name);
+        finalizeSetUserName(got);
+        let has = false;
+        try { has = localStorage.getItem(KP + 'tasbih_pin_name') === got; } catch(e) {}
+        if(!has) askSetPin(got);
         return;
       }
       const why = r && r.error;
-      if(why === 'taken') showToast('⚠️ هذا الاسم مرتبط بجهاز آخر. استخدم اسماً مختلفاً لتجنب دمج أرصدة شخصين', 5500);
-      else if(why === 'rate') showToast('⚠️ الطلبات كثيرة الآن، حاول بعد دقائق', 4500);
+      if(why === 'taken'){ askRecover(String(r.name || name)); return; }
+      if(why === 'rate') showToast('⚠️ الطلبات كثيرة الآن، حاول بعد دقائق', 4500);
       else if(why === 'name') showToast('❌ اكتب اسماً عربياً من 3 أحرف فأكثر، ويصح رقم في آخره', 5000);
       else showToast('❌ لم يُقبل الاسم، جرّب اسماً آخر', 4500);
       if(!currentUser) maybeShowNameOverlay();
