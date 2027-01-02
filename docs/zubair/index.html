@@ -1974,9 +1974,6 @@
         markOnline();
         const got = String(r.name || name);
         finalizeSetUserName(got);
-        let has = false;
-        try { has = localStorage.getItem(KP + 'tasbih_pin_name') === got; } catch(e) {}
-        if(!has) askSetPin(got);
         return;
       }
       const why = r && r.error;
