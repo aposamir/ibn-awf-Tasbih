@@ -724,6 +724,12 @@
     </div>
     <p class="apk-note">ℹ️ صلوات التطبيق تُحسب في قائمة جامع الزبير بن العوام، وتدخل العدّاد العام.</p>
   </details>
+  <script>
+    // خيارات التحميل تنفتح تحت الزر خارج الشاشة: ترتفع إليها الصفحة وحدها (مجيد 2/1)
+    document.getElementById('apkBox').addEventListener('toggle', (e) => {
+      if(e.target.open) e.target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  </script>
   <script>if(location.protocol!=='file:') document.getElementById('apkBox').hidden=false;</script>
 </div>
 <div class="toast" id="toast"></div>
